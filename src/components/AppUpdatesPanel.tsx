@@ -44,8 +44,29 @@ export const AppUpdatesPanel: React.FC<{ compact?: boolean }> = ({ compact = fal
   }, [compact]);
 
   useEffect(() => {
-    void checkNow();
-  }, [checkNow]);
+    let active = true;
+    void (async () => {
+      try {
+        const [latest, list] = await Promise.all([
+          checkForAppUpdate(),
+          compact ? Promise.resolve([]) : fetchRecentAppReleases(),
+        ]);
+        if (!active) return;
+        setUpdateInfo(latest);
+        if (!compact) setReleases(list);
+        if (!latest && list.length === 0) {
+          setErrorMsg('Não foi possível consultar o GitHub agora. Verifique sua conexão com a internet.');
+        }
+      } catch {
+        if (active) setErrorMsg('Erro ao consultar atualizações no GitHub.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [compact]);
 
   if (compact) {
     return (
