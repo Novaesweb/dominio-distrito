@@ -97,6 +97,7 @@ export const CityCanvas: React.FC<{ onReady: () => void; onError: () => void }> 
   const isNightMode = useGameStore((s) => s.isNightMode);
   const activeDisasters = useGameStore((s) => s.activeDisasters);
   const pendingDisasters = useGameStore((s) => s.pendingDisasters);
+  const terrainVersion = useGameStore((s) => s.terrainVersion);
 
   useEffect(() => {
     infraDraftRef.current = [];
@@ -534,6 +535,7 @@ export const CityCanvas: React.FC<{ onReady: () => void; onError: () => void }> 
       terrainBrushSize,
       activeDisasters,
       pendingDisasters,
+      terrainVersion,
     });
   }, [
     mapSize,
@@ -569,6 +571,7 @@ export const CityCanvas: React.FC<{ onReady: () => void; onError: () => void }> 
     terrainBrushSize,
     activeDisasters,
     pendingDisasters,
+    terrainVersion,
   ]);
 
   useEffect(() => {

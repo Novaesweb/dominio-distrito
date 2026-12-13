@@ -326,6 +326,7 @@ interface GameState {
   lastWeatherChangeAt: number;
   lastNaturalEventAt: number;
   lastAmbientNewsAt: number;
+  terrainVersion: number;
   tick: number;
   day: number;
   timeOfDayMinutes: number; // 0..1439 (ex: 540 = 09:00)
@@ -746,6 +747,7 @@ function buildInitialState(
     lastWeatherChangeAt: Date.now(),
     lastNaturalEventAt: Date.now(),
     lastAmbientNewsAt: Date.now(),
+    terrainVersion: 0,
     tick: 0,
     day: 1,
     timeOfDayMinutes: 9 * 60,
@@ -3754,7 +3756,6 @@ export const useGameStore = create<GameState>((set, get) => {
 
       const def = BUILDING_MAP[defId];
       const { w, h } = getBuildingFootprint(def);
-      const idx = getTileIndex(x, y, state.mapSize);
       const uid = nextUid(def.isRoad ? 'r' : 'b');
 
       const autoRot = def.isRoad
@@ -3943,15 +3944,7 @@ export const useGameStore = create<GameState>((set, get) => {
         variantSeed,
       });
 
-      if (!def.isRoad) {
-        get().pushNotification(
-          'success',
-          `${def.name} construída (${w}×${h})`,
-          `Posicionada em (${x}, ${y}) — Distrito: ${
-            econ.updatedDistricts[nextTiles[idx].districtId]?.name ?? ''
-          }${paidPrice > 0 ? ` (-${formatUrbanCredits(paidPrice)})` : ''}`
-        );
-      }
+      // Notificação silenciosa ao construir casas/prédios para manter a tela limpa
 
       playSound(def.isRoad ? 'road' : 'build');
       return true;
@@ -4135,7 +4128,6 @@ export const useGameStore = create<GameState>((set, get) => {
         });
       }
       playSound('road');
-      void get().saveGame(true);
       return placedItems.length;
     },
 
@@ -4752,6 +4744,7 @@ export const useGameStore = create<GameState>((set, get) => {
       if (!changed) return false;
       set({
         tiles: nextTiles,
+        terrainVersion: state.terrainVersion + 1,
         undoStack: [
           ...state.undoStack.slice(-29),
           { tiles: state.tiles, buildings: state.buildings },
@@ -4759,7 +4752,6 @@ export const useGameStore = create<GameState>((set, get) => {
         redoStack: [],
       });
       playSound('terrain');
-      void get().saveGame(true);
       return true;
     },
 
@@ -4865,11 +4857,6 @@ export const useGameStore = create<GameState>((set, get) => {
         nextTiles[idx] = { ...tile, hasNaturalTree: false };
         set({ tiles: nextTiles });
         broadcastActionIfConnected(get(), { kind: 'demolish', x, y });
-        get().pushNotification(
-          'info',
-          'Árvores removidas',
-          `Terreno (${x}, ${y}) limpo e pronto para construção.`
-        );
         return true;
       }
 
@@ -5635,6 +5622,7 @@ export const useGameStore = create<GameState>((set, get) => {
       const hydrated = hydrateSaveIntoState(saved);
       set({
         ...hydrated,
+        terrainVersion: get().terrainVersion + 1,
         selectedTile: null,
         selectedDistrictId: null,
       });
@@ -5675,6 +5663,7 @@ export const useGameStore = create<GameState>((set, get) => {
       set({
         ...buildInitialState(newName, preset, mapSize, preUrbanized, cityMode),
         ...currentMp,
+        terrainVersion: get().terrainVersion + 1,
       });
       get().pushNotification(
         'info',

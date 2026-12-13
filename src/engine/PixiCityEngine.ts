@@ -132,6 +132,7 @@ export interface EngineRenderSnapshot {
   terrainBrushSize?: 1 | 3 | 5;
   activeDisasters?: ActiveDisaster[];
   pendingDisasters?: PendingDisaster[];
+  terrainVersion?: number;
 }
 
 type VehicleKind =
@@ -664,6 +665,8 @@ export class PixiCityEngine {
   private destroyed = false;
   private initialized = false;
   private lastTilesRef: TileData[] | null = null;
+  private lastTerrainVersion = -1;
+  private lastPlacementGridMapSize = -1;
   private lastBuildingsRef: Record<string, PlacedBuilding> | null = null;
   private lastRoadStructureHash = '';
   private lastRoadSectorHash = '';
@@ -1360,13 +1363,23 @@ export class PixiCityEngine {
     }
 
     const tilesChanged = forceFull || this.lastTilesRef !== next.tiles;
+    const terrainChanged =
+      forceFull ||
+      this.lastTerrainVersion !== (next.terrainVersion ?? 0) ||
+      this.lastPlacementGridMapSize !== mapN;
     const buildingsChanged = forceFull || this.lastBuildingsRef !== next.buildings;
     const nightChanged = forceFull || this.lastNightMode !== nightLit;
 
-    if (tilesChanged) {
+    if (terrainChanged) {
       this.buildPlacementGrid(mapN);
       this.renderTerrain(next.tiles);
       this.rebuildWaterWaypoints(next.tiles);
+      this.syncNaturalTrees(next.tiles);
+      this.lastTerrainVersion = next.terrainVersion ?? 0;
+      this.lastPlacementGridMapSize = mapN;
+      this.lastTilesRef = next.tiles;
+    } else if (tilesChanged) {
+      // Construções/ruas não alteram o relevo nem a água — evita redesenhar 57.600 lotes!
       this.syncNaturalTrees(next.tiles);
       this.lastTilesRef = next.tiles;
     } else if (expansionChanged) {
