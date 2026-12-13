@@ -66,6 +66,16 @@ export function App({ onReady, onError, onExit }: { onReady: () => void; onError
   const hasActiveCityEvent = useGameStore((s) => Boolean(s.activeCityEvent));
   const showNewspaperModal = useGameStore((s) => s.showNewspaperModal);
 
+  // Tentar manter orientação horizontal (landscape) em celulares ao entrar na cidade
+  useEffect(() => {
+    try {
+      const ori = screen.orientation as ScreenOrientation & { lock?: (mode: string) => Promise<void> };
+      void ori?.lock?.('landscape')?.catch(() => {});
+    } catch {
+      // Ignora em navegadores desktop sem suporte a lock de orientação
+    }
+  }, []);
+
   // Notificar saída limpa da sala multiplayer ao fechar aba
   useEffect(() => {
     const onBeforeUnload = () => {
