@@ -1,0 +1,219 @@
+import { Suspense, lazy, useEffect } from 'react';
+import { Eye } from 'lucide-react';
+import { ActiveWorksPanel } from './components/ActiveWorksPanel';
+import { BuildMenu } from './components/BuildMenu';
+import { CityCanvas } from './components/CityCanvas';
+import { CityOverviewPanel } from './components/CityOverviewPanel';
+import { DistrictsPanel } from './components/DistrictsPanel';
+import { DistritoNewsTicker } from './components/DistritoNewsTicker';
+import { ExpansionPanel } from './components/ExpansionPanel';
+import { LeftToolbar } from './components/LeftToolbar';
+import { Minimap } from './components/Minimap';
+import { MissionsWidget } from './components/MissionsWidget';
+import { Notifications } from './components/Notifications';
+import { PropertyPanel } from './components/PropertyPanel';
+import { RoomChatWidget } from './components/RoomChatWidget';
+import { TimeBar } from './components/TimeBar';
+import { TopBar } from './components/TopBar';
+
+const CityHallModal = lazy(() =>
+  import('./components/CityHallModal').then((m) => ({ default: m.CityHallModal }))
+);
+const CityHistoryModal = lazy(() =>
+  import('./components/CityHistoryModal').then((m) => ({ default: m.CityHistoryModal }))
+);
+const ConstructionCenterModal = lazy(() =>
+  import('./components/ConstructionCenterModal').then((m) => ({ default: m.ConstructionCenterModal }))
+);
+const EconomyLedgerModal = lazy(() =>
+  import('./components/EconomyLedgerModal').then((m) => ({ default: m.EconomyLedgerModal }))
+);
+const MainMenuModal = lazy(() =>
+  import('./components/MainMenuModal').then((m) => ({ default: m.MainMenuModal }))
+);
+const MultiplayerModal = lazy(() =>
+  import('./components/MultiplayerModal').then((m) => ({ default: m.MultiplayerModal }))
+);
+const NotificationCenterModal = lazy(() =>
+  import('./components/NotificationCenterModal').then((m) => ({ default: m.NotificationCenterModal }))
+);
+const RulesModal = lazy(() =>
+  import('./components/RulesModal').then((m) => ({ default: m.RulesModal }))
+);
+const CityEventModal = lazy(() =>
+  import('./components/CityEventModal').then((m) => ({ default: m.CityEventModal }))
+);
+const CityNewspaperModal = lazy(() =>
+  import('./components/CityNewspaperModal').then((m) => ({ default: m.CityNewspaperModal }))
+);
+
+import { useGameStore } from './store/useGameStore';
+
+
+
+export function App({ onReady, onError, onExit }: { onReady: () => void; onError: () => void; onExit: () => void }) {
+  const speed = useGameStore((s) => s.speed);
+  const uiHidden = useGameStore((s) => s.uiHidden);
+  const setUiHidden = useGameStore((s) => s.setUiHidden);
+  const showNotificationsCenter = useGameStore((s) => s.showNotificationsCenter);
+  const showConstructionCenter = useGameStore((s) => s.showConstructionCenter);
+  const showMainMenuOrSettings = useGameStore((s) => s.showMainMenuModal || s.showSettingsModal);
+  const showRulesModal = useGameStore((s) => s.showRulesModal);
+  const showCityHallModal = useGameStore((s) => s.showCityHallModal);
+  const showHistoryModal = useGameStore((s) => s.showHistoryModal);
+  const showEconomyLedgerModal = useGameStore((s) => s.showEconomyLedgerModal);
+  const showMultiplayerModal = useGameStore((s) => s.showMultiplayerModal);
+  const hasActiveCityEvent = useGameStore((s) => Boolean(s.activeCityEvent));
+  const showNewspaperModal = useGameStore((s) => s.showNewspaperModal);
+
+  // Notificar saída limpa da sala multiplayer ao fechar aba
+  useEffect(() => {
+    const onBeforeUnload = () => {
+      const st = useGameStore.getState();
+      if (st.multiplayerStatus === 'connected') {
+        st.leaveMultiplayerRoom();
+      }
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, []);
+
+  // Verificação contínua de obras/evoluções em tempo real (respeita velocidade 0x/1x/2x/4x/8x)
+  useEffect(() => {
+    const upgradeTimer = window.setInterval(() => {
+      useGameStore.getState().tickUpgrades();
+    }, 1000);
+    return () => window.clearInterval(upgradeTimer);
+  }, []);
+
+  // Salvamento automático discreto a cada 2 minutos no slot ativo da cidade
+  useEffect(() => {
+    const autoSaveTimer = window.setInterval(() => {
+      void useGameStore.getState().saveGame(true);
+    }, 120_000);
+    return () => window.clearInterval(autoSaveTimer);
+  }, []);
+
+  // Loop de tempo/relógio/crescimento controlado pela velocidade (1x, 2x, 4x, 8x)
+  useEffect(() => {
+    if (speed === 0) return;
+    const intervalMs = speed === 1 ? 2400 : speed === 2 ? 1200 : speed === 4 ? 650 : 350;
+    const timer = window.setInterval(() => {
+      useGameStore.getState().advanceSimulation();
+    }, intervalMs);
+    return () => window.clearInterval(timer);
+  }, [speed]);
+
+  // Atalhos de teclado úteis
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+        return;
+      }
+      const st = useGameStore.getState();
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        st.undoLastAction();
+        return;
+      }
+      if (e.key === 'Escape') {
+        if (st.uiHidden) {
+          st.setUiHidden(false);
+        } else if (st.showMainMenuModal) {
+          st.toggleMainMenuModal();
+        } else if (st.showSettingsModal) {
+          st.toggleSettingsModal();
+        } else if (st.showNotificationsCenter) {
+          st.toggleNotificationsCenter();
+        } else if (st.showConstructionCenter) {
+          st.toggleConstructionCenter();
+        } else if (st.showHistoryModal) {
+          st.toggleHistoryModal();
+        } else if (st.showEconomyLedgerModal) {
+          st.toggleEconomyLedgerModal();
+        } else if (st.showCityHallModal) {
+          st.closeCityHall();
+        } else if (st.showMultiplayerModal) {
+          st.toggleMultiplayerModal();
+        } else if (st.showNewspaperModal) {
+          st.toggleNewspaperModal();
+        } else if (st.showRulesModal) {
+          st.toggleRulesModal();
+        } else {
+          st.clearSelection();
+          st.setShowBuildMenu(false);
+        }
+      } else if (e.key === ' ') {
+        e.preventDefault();
+        st.setSpeed(st.speed === 0 ? 1 : 0);
+      } else if (e.key.toLowerCase() === 'h') {
+        st.toggleUiHidden();
+      } else if (e.key.toLowerCase() === 'b') {
+        st.setToolMode(st.toolMode === 'demolish' ? 'select' : 'demolish');
+      } else if (e.key.toLowerCase() === 'm') {
+        st.setToolMode(st.toolMode === 'move' ? 'select' : 'move');
+      } else if (e.key.toLowerCase() === 'n') {
+        st.toggleNightMode(false);
+      } else if (e.key.toLowerCase() === 'd') {
+        st.toggleDistrictsOverlay();
+      } else if (e.key.toLowerCase() === 'r') {
+        st.cycleBuildRotation();
+      } else if (e.key.toLowerCase() === 'o') {
+        if (st.showCityHallModal) st.closeCityHall();
+        else st.openCityHall('overview');
+      } else if (e.key.toLowerCase() === 'p') {
+        st.toggleMultiplayerModal();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  return (
+    <main className="game-screen relative w-full h-dvh overflow-hidden bg-[#0a1826] select-none">
+      <CityCanvas onReady={onReady} onError={onError} />
+      <TopBar onExit={onExit} />
+      <LeftToolbar />
+      <MissionsWidget />
+      <Notifications />
+      <CityOverviewPanel />
+      <DistrictsPanel />
+      <ExpansionPanel />
+      <ActiveWorksPanel />
+      <PropertyPanel />
+      <TimeBar />
+      <Minimap />
+      <RoomChatWidget />
+      <DistritoNewsTicker />
+      <BuildMenu />
+      <Suspense fallback={null}>
+        {showNotificationsCenter && <NotificationCenterModal />}
+        {showConstructionCenter && <ConstructionCenterModal />}
+        {showMainMenuOrSettings && <MainMenuModal onExit={onExit} />}
+        {showRulesModal && <RulesModal />}
+        {showCityHallModal && <CityHallModal />}
+        {showHistoryModal && <CityHistoryModal />}
+        {showEconomyLedgerModal && <EconomyLedgerModal />}
+        {showMultiplayerModal && <MultiplayerModal />}
+        {hasActiveCityEvent && <CityEventModal />}
+        {showNewspaperModal && <CityNewspaperModal />}
+      </Suspense>
+
+      {/* Botão flutuante discreto para restaurar interface no Modo Cinematográfico */}
+      {uiHidden && (
+        <button
+          type="button"
+          onClick={() => setUiHidden(false)}
+          data-testid="btn-restore-ui"
+          style={{ top: 'calc(var(--safe-top, 0px) + 12px)', right: 'max(12px, var(--safe-right, 0px))' }}
+          className="fixed z-50 game-btn-gold flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-black cursor-pointer min-h-[40px]"
+        >
+          <Eye className="w-4 h-4" />
+          <span>Mostrar Interface (H)</span>
+        </button>
+      )}
+    </main>
+  );
+}
+
+export default App;

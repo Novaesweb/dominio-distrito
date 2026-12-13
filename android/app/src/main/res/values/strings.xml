@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Domínio dos Distritos</string>
+    <string name="title_activity_main">Domínio dos Distritos</string>
+    <string name="package_name">com.dominiodosdistritos.app</string>
+    <string name="custom_url_scheme">com.dominiodosdistritos.app</string>
+</resources>

@@ -1,0 +1,18 @@
+{
+  "name": "Domínio dos Distritos",
+  "short_name": "Domínio",
+  "description": "Simulador de construção e gestão de cidades em 2.5D isométrico.",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#071326",
+  "theme_color": "#071326",
+  "icons": [
+    {
+      "src": "/central/marca.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any maskable"
+    }
+  ]
+}

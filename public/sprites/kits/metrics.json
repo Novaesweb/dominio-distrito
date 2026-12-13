@@ -1,0 +1,121 @@
+{
+  "/sprites/kits/quat-highspeed-front-0.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.6875,
+    "width": 256,
+    "height": 256,
+    "lengthPixels": 208.64560748171343
+  },
+  "/sprites/kits/quat-highspeed-front-90.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.6875,
+    "width": 256,
+    "height": 256,
+    "lengthPixels": 208.64560748171343
+  },
+  "/sprites/kits/quat-highspeed-front-180.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.6875,
+    "width": 256,
+    "height": 256,
+    "lengthPixels": 208.64560748171343
+  },
+  "/sprites/kits/quat-highspeed-front-270.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.6875,
+    "width": 256,
+    "height": 256,
+    "lengthPixels": 208.64560748171343
+  },
+  "/sprites/kits/quat-highspeed-wagon-0.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.6875,
+    "width": 256,
+    "height": 256,
+    "lengthPixels": 206.60729069015525
+  },
+  "/sprites/kits/quat-highspeed-wagon-90.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.6875,
+    "width": 256,
+    "height": 256,
+    "lengthPixels": 206.60729069015525
+  },
+  "/sprites/kits/quat-highspeed-wagon-180.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.6875,
+    "width": 256,
+    "height": 256,
+    "lengthPixels": 206.60729069015525
+  },
+  "/sprites/kits/quat-highspeed-wagon-270.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.6875,
+    "width": 256,
+    "height": 256,
+    "lengthPixels": 206.60729069015525
+  },
+  "/sprites/kits/kenney-roads-light-square.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.918918918918919,
+    "width": 122,
+    "height": 370,
+    "lengthPixels": 21.07293673068431
+  },
+  "/sprites/kits/kenney-roads-traffic-light.webp": {
+    "anchorX": 0.45054945054945056,
+    "anchorY": 0.9315068493150684,
+    "width": 91,
+    "height": 365,
+    "lengthPixels": 61.445091630886935
+  },
+  "/sprites/kits/kenney-roads-construction-cone.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.7906976744186046,
+    "width": 362,
+    "height": 430,
+    "lengthPixels": 208.7726472765949
+  },
+  "/sprites/kits/kenney-roads-construction-barrier.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.726027397260274,
+    "width": 384,
+    "height": 350,
+    "lengthPixels": 152.81057243221863
+  },
+  "/sprites/kits/kenney-roads-road-straight.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.5121951219512195,
+    "width": 384,
+    "height": 197,
+    "lengthPixels": 191.9999996795958
+  },
+  "/sprites/kits/kenney-roads-road-bend.webp": {
+    "anchorX": 0.7079646017699115,
+    "anchorY": 0.5121951219512195,
+    "width": 339,
+    "height": 246,
+    "lengthPixels": 239.9999995994947
+  },
+  "/sprites/kits/kenney-blocks-bridge-long-low-railing.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.579136690647482,
+    "width": 384,
+    "height": 222,
+    "lengthPixels": 333.91299065639413
+  },
+  "/sprites/kits/kenney-blocks-bridge-high.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.9264305177111717,
+    "width": 384,
+    "height": 325,
+    "lengthPixels": 164.8915544088965
+  },
+  "/sprites/kits/kenney-blocks-pavement-river-bridge.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.5918367346938775,
+    "width": 384,
+    "height": 235,
+    "lengthPixels": 191.9999996795958
+  }
+}

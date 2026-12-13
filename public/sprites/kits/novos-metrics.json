@@ -1,0 +1,224 @@
+{
+  "/sprites/kits/quat-cargotrain-front-0.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.6875,
+    "width": 256,
+    "height": 256
+  },
+  "/sprites/kits/quat-cargotrain-front-90.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.6875,
+    "width": 256,
+    "height": 256
+  },
+  "/sprites/kits/quat-cargotrain-front-180.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.6875,
+    "width": 256,
+    "height": 256
+  },
+  "/sprites/kits/quat-cargotrain-front-270.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.6875,
+    "width": 256,
+    "height": 256
+  },
+  "/sprites/kits/quat-cargotrain-container-0.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.6875,
+    "width": 256,
+    "height": 256
+  },
+  "/sprites/kits/quat-cargotrain-container-90.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.6875,
+    "width": 256,
+    "height": 256
+  },
+  "/sprites/kits/quat-cargotrain-container-180.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.6875,
+    "width": 256,
+    "height": 256
+  },
+  "/sprites/kits/quat-cargotrain-container-270.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.6875,
+    "width": 256,
+    "height": 256
+  },
+  "/sprites/kits/quat-locomotive-front-0.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.6875,
+    "width": 256,
+    "height": 256
+  },
+  "/sprites/kits/quat-locomotive-front-90.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.6875,
+    "width": 256,
+    "height": 256
+  },
+  "/sprites/kits/quat-locomotive-front-180.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.6875,
+    "width": 256,
+    "height": 256
+  },
+  "/sprites/kits/quat-locomotive-front-270.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.6875,
+    "width": 256,
+    "height": 256
+  },
+  "/sprites/kits/quat-locomotive-wagon-0.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.6875,
+    "width": 256,
+    "height": 256
+  },
+  "/sprites/kits/quat-locomotive-wagon-90.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.6875,
+    "width": 256,
+    "height": 256
+  },
+  "/sprites/kits/quat-locomotive-wagon-180.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.6875,
+    "width": 256,
+    "height": 256
+  },
+  "/sprites/kits/quat-locomotive-wagon-270.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.6875,
+    "width": 256,
+    "height": 256
+  },
+  "/sprites/kits/kenney-roads-electricity-pole.webp": {
+    "anchorX": 0.533,
+    "anchorY": 0.8397,
+    "width": 256,
+    "height": 332
+  },
+  "/sprites/kits/kenney-roads-electricity-pole-wide.webp": {
+    "anchorX": 0.5199,
+    "anchorY": 0.7701,
+    "width": 256,
+    "height": 250
+  },
+  "/sprites/kits/kenney-roads-light-curved-double.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.9749,
+    "width": 158,
+    "height": 339
+  },
+  "/sprites/kits/kenney-roads-traffic-light-hanging.webp": {
+    "anchorX": 0.4938,
+    "anchorY": 0.8777,
+    "width": 160,
+    "height": 376
+  },
+  "/sprites/kits/kenney-roads-sign-highway.webp": {
+    "anchorX": 0.4608,
+    "anchorY": 0.7904,
+    "width": 320,
+    "height": 410
+  },
+  "/sprites/kits/kenney-roads-sign-stop.webp": {
+    "anchorX": 0.6127,
+    "anchorY": 0.9565,
+    "width": 87,
+    "height": 347
+  },
+  "/sprites/kits/kenney-roads-construction-fence.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.7248,
+    "width": 256,
+    "height": 233
+  },
+  "/sprites/kits/kenney-roads-construction-light.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.8992,
+    "width": 149,
+    "height": 367
+  },
+  "/sprites/kits/kenney-roads-dumpster.webp": {
+    "anchorX": 0.5065,
+    "anchorY": 0.7385,
+    "width": 256,
+    "height": 223
+  },
+  "/sprites/kits/nat-palm-1.webp": {
+    "anchorX": 0.5548,
+    "anchorY": 0.9522,
+    "width": 283,
+    "height": 346
+  },
+  "/sprites/kits/nat-pine-1.webp": {
+    "anchorX": 0.4735,
+    "anchorY": 0.9807,
+    "width": 274,
+    "height": 337
+  },
+  "/sprites/kits/nat-maple-1.webp": {
+    "anchorX": 0.5641,
+    "anchorY": 1.035,
+    "width": 215,
+    "height": 315
+  },
+  "/sprites/kits/nat-birch-1.webp": {
+    "anchorX": 0.4725,
+    "anchorY": 0.9908,
+    "width": 155,
+    "height": 329
+  },
+  "/sprites/kits/nat-bush-flowers.webp": {
+    "anchorX": 0.5259,
+    "anchorY": 0.7692,
+    "width": 240,
+    "height": 214
+  },
+  "/sprites/kits/nat-rock-1.webp": {
+    "anchorX": 0.4084,
+    "anchorY": 0.8955,
+    "width": 240,
+    "height": 338
+  },
+  "/sprites/kits/ind-container-long.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.7267,
+    "width": 320,
+    "height": 289
+  },
+  "/sprites/kits/ind-gas-tank.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.8955,
+    "width": 239,
+    "height": 369
+  },
+  "/sprites/kits/ind-crate.webp": {
+    "anchorX": 0.5,
+    "anchorY": 0.7895,
+    "width": 220,
+    "height": 242
+  },
+  "/sprites/kits/farm-cow.webp": {
+    "anchorX": 0.4939,
+    "anchorY": 0.8696,
+    "width": 220,
+    "height": 204
+  },
+  "/sprites/kits/farm-horse.webp": {
+    "anchorX": 0.5013,
+    "anchorY": 0.8451,
+    "width": 220,
+    "height": 219
+  },
+  "/sprites/kits/farm-sheep.webp": {
+    "anchorX": 0.4466,
+    "anchorY": 0.865,
+    "width": 220,
+    "height": 221
+  }
+}
