@@ -25,6 +25,7 @@ import {
   setAudioSettings,
   type AudioSettings,
 } from '../engine/soundEngine';
+import { AppUpdatesPanel } from './AppUpdatesPanel';
 import { useGameStore } from '../store/useGameStore';
 
 export const MainMenuModal: React.FC<{ onExit: () => void }> = ({ onExit }) => {
@@ -529,6 +530,7 @@ export const MainMenuModal: React.FC<{ onExit: () => void }> = ({ onExit }) => {
 
             </>
           )}
+          <AppUpdatesPanel compact />
         </div>
 
         {/* Rodapé rápido para alternar entre Menu Principal e Configurações */}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ComponentType } from 'react';
-import { ArrowRight, Bell, BookOpen, CalendarDays, ChevronRight, Diamond, LogOut, Menu, Newspaper, PanelLeftClose, Play, Plus, Settings, Store, UserRound, Users, X } from 'lucide-react';
+import { ArrowRight, Bell, BookOpen, CalendarDays, ChevronRight, Diamond, Download, LogOut, Menu, Newspaper, PanelLeftClose, Play, Plus, Settings, Store, UserRound, Users, X } from 'lucide-react';
+import { AppUpdatesPanel } from '../components/AppUpdatesPanel';
 import { closeSlot, initializeCityStorage, listCities, markAccess, MULTIPLAYER_SESSION_TERRITORY, openSlot, setPendingTerritory } from '../engine/saveSystem';
 import type { CitySummary } from '../engine/saveSystem';
 import { loadGlobalAccountProgression } from '../data/economyCatalog';
@@ -20,6 +21,7 @@ type Phase = 'boot'|'login'|'central'|'loading'|'game';
 type GameView = ComponentType<{onReady:()=>void;onError:()=>void;onExit:()=>void}>;
 const quick = [
   ['Loja exclusiva', Store, 'Coleção Dominium e arquitetura épica'],
+  ['Atualizações', Download, 'Baixe novas versões do app pelo GitHub'],
   ['Novidades', Newspaper, 'Acompanhe as mudanças do jogo'],
   ['Eventos', CalendarDays, 'Consulte os anúncios de eventos'],
   ['Como jogar', BookOpen, 'Controles e construções'],
@@ -135,7 +137,7 @@ export default function Portal(){
  page==='Catálogo de construções'?<ConstructionCatalog cities={soloCities}/>:
  page==='Minha coleção'?<PremiumCollection go={go}/>:
  ['Perfil do jogador','Missões diárias','Eventos','Ranking pessoal','Galeria'].includes(page)?<Activities page={page} cities={soloCities} open={id=>void launch(id)}/>:
- page==='Loja exclusiva'?<PremiumShop go={go}/>:page==='Configurações'?<SettingsPage motion={motion} change={v=>{localStorage.setItem('dd:motion',v?'on':'off');setMotion(v);}}/>:
+ page==='Atualizações'?<AppUpdatesPanel/>:page==='Loja exclusiva'?<PremiumShop go={go}/>:page==='Configurações'?<SettingsPage motion={motion} change={v=>{localStorage.setItem('dd:motion',v?'on':'off');setMotion(v);}}/>:
  <Information page={page} go={go} openMultiplayer={()=>void launch(multiplayerCity?.id,{openMultiplayer:true,defaultName:'Cidade Cooperativa'})}/>}</>}
  </div></main></section></div>}</div>;
 }

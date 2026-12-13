@@ -1,8 +1,8 @@
-import { Home, Plus, Building2, Users, Store, Package, Trophy, CalendarDays, Newspaper, BookOpen, Settings, LifeBuoy, Map, UserRound, Target, Images, ChartNoAxesColumn, LibraryBig } from 'lucide-react';
+import { Home, Plus, Building2, Users, Store, Package, Trophy, CalendarDays, Newspaper, BookOpen, Settings, LifeBuoy, Map, UserRound, Target, Images, ChartNoAxesColumn, LibraryBig, Download } from 'lucide-react';
 export const navigation = [
   ['Início', Home], ['Novo jogo', Plus], ['Minha cidade', Building2], ['Mapa regional', Map], ['Perfil do jogador', UserRound],
   ['Missões diárias', Target], ['Conquistas', Trophy], ['Eventos', CalendarDays], ['Ranking pessoal', ChartNoAxesColumn], ['Galeria', Images],
-  ['Catálogo de construções', LibraryBig], ['Minha coleção', Package], ['Loja exclusiva', Store], ['Multiplayer', Users], ['Novidades', Newspaper], ['Como jogar', BookOpen], ['Configurações', Settings], ['Suporte', LifeBuoy],
+  ['Catálogo de construções', LibraryBig], ['Minha coleção', Package], ['Loja exclusiva', Store], ['Multiplayer', Users], ['Atualizações', Download], ['Novidades', Newspaper], ['Como jogar', BookOpen], ['Configurações', Settings], ['Suporte', LifeBuoy],
 ] as const;
 export type Page = typeof navigation[number][0] | 'Criar cidade';
 export const image = (name: string) => '/central/' + name + '.webp';
