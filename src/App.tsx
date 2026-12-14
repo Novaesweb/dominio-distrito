@@ -76,6 +76,72 @@ export function App({ onReady, onError, onExit }: { onReady: () => void; onError
     }
   }, []);
 
+  // Auto-save e pausa automática ao minimizar o app ou bloquear a tela no celular
+  useEffect(() => {
+    let speedBeforeHidden: 0 | 1 | 2 | 4 | 8 | null = null;
+    const onVisibilityChange = () => {
+      const st = useGameStore.getState();
+      if (document.hidden) {
+        if (st.speed > 0) {
+          speedBeforeHidden = st.speed;
+          st.setSpeed(0);
+        }
+        void st.saveGame(true);
+      } else if (speedBeforeHidden && speedBeforeHidden > 0) {
+        st.setSpeed(speedBeforeHidden);
+        speedBeforeHidden = null;
+      }
+    };
+    const onPageHide = () => {
+      void useGameStore.getState().saveGame(true);
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('pagehide', onPageHide);
+    };
+  }, []);
+
+  // Botão/gesto Voltar inteligente no Android: fecha modais/menus ou abre Menu Principal com segurança
+  useEffect(() => {
+    const onAndroidBack = () => {
+      const st = useGameStore.getState();
+      if (st.uiHidden) {
+        st.setUiHidden(false);
+      } else if (st.showMainMenuModal) {
+        st.toggleMainMenuModal();
+      } else if (st.showSettingsModal) {
+        st.toggleSettingsModal();
+      } else if (st.showNewspaperModal) {
+        st.toggleNewspaperModal();
+      } else if (st.showNotificationsCenter) {
+        st.toggleNotificationsCenter();
+      } else if (st.showConstructionCenter) {
+        st.toggleConstructionCenter();
+      } else if (st.showHistoryModal) {
+        st.toggleHistoryModal();
+      } else if (st.showEconomyLedgerModal) {
+        st.toggleEconomyLedgerModal();
+      } else if (st.showCityHallModal) {
+        st.closeCityHall();
+      } else if (st.showMultiplayerModal) {
+        st.toggleMultiplayerModal();
+      } else if (st.showRulesModal) {
+        st.toggleRulesModal();
+      } else if (st.showBuildMenu) {
+        st.setShowBuildMenu(false);
+      } else if (st.selectedTile || st.toolMode !== 'select') {
+        st.clearSelection();
+        st.setToolMode('select');
+      } else {
+        st.toggleMainMenuModal();
+      }
+    };
+    window.addEventListener('dd:android-back', onAndroidBack);
+    return () => window.removeEventListener('dd:android-back', onAndroidBack);
+  }, []);
+
   // Notificar saída limpa da sala multiplayer ao fechar aba
   useEffect(() => {
     const onBeforeUnload = () => {

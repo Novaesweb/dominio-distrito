@@ -75,6 +75,7 @@ import {
   type GraphicsSettings,
 } from './graphicsSettings';
 import { ambientAudio } from './ambientAudio';
+import { triggerHaptic } from './haptics';
 import { indexTreeTiles, shouldDrawTree, treeChunkBounds, treeRenderDensity } from './treeRenderIndex';
 import { getBuildingWorkStatus } from './constructionStages';
 import { CUSTOM_DISTRICT_TYPE_META } from './customDistricts';
@@ -478,6 +479,9 @@ export class PixiCityEngine {
     const custom = ev as CustomEvent<GraphicsSettings>;
     const previous = this.graphicsSettings.quality;
     this.graphicsSettings = custom.detail ?? getGraphicsSettings();
+    if (this.initialized && !this.destroyed) {
+      this.app.ticker.maxFPS = this.graphicsSettings.maxFps;
+    }
     this.applyGraphicsLayerVisibility();
     if (this.initialized && !this.destroyed && this.snapshot && previous !== this.graphicsSettings.quality) {
       this.app.renderer.resize(
@@ -814,6 +818,7 @@ export class PixiCityEngine {
     this.centerCameraOnGrid(initCenter, initCenter, true, initZoom);
     this.bindInputEvents();
 
+    this.app.ticker.maxFPS = this.graphicsSettings.maxFps;
     this.app.ticker.add(this.onTick);
     window.addEventListener('resize', this.handleResize);
     if (typeof ResizeObserver !== 'undefined') {
@@ -6572,6 +6577,7 @@ export class PixiCityEngine {
         if (!m.dustSpawned) {
           m.dustSpawned = true;
           this.cameraShakeTime = 0.55;
+          triggerHaptic('meteor');
           this.spawnBuildDust(m.x, m.y, 95);
         }
         m.shockwave += dtSec * 1.25;

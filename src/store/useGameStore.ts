@@ -86,6 +86,7 @@ import type {
 } from '../engine/multiplayer';
 import { cityStorage } from '../engine/saveSystem';
 import { playSound } from '../engine/soundEngine';
+import { triggerHaptic } from '../engine/haptics';
 import { validateUrbanZoning } from '../engine/urbanRules';
 import type {
   BuildingCategory,
@@ -3045,6 +3046,7 @@ export const useGameStore = create<GameState>((set, get) => {
           lastNaturalEventAt: now,
         });
         state.requestCameraFocus(tx, ty);
+        triggerHaptic('alert');
         state.pushNotification('danger', '☄️ ALERTA DE RADAR!', warningArticle.headline);
         return;
       }
@@ -3947,6 +3949,7 @@ export const useGameStore = create<GameState>((set, get) => {
       // Notificação silenciosa ao construir casas/prédios para manter a tela limpa
 
       playSound(def.isRoad ? 'road' : 'build');
+      triggerHaptic(def.isRoad ? 'road' : 'build');
       return true;
     },
 
@@ -4128,6 +4131,7 @@ export const useGameStore = create<GameState>((set, get) => {
         });
       }
       playSound('road');
+      triggerHaptic('road');
       return placedItems.length;
     },
 

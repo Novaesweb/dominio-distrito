@@ -192,14 +192,29 @@
   max-height: max(8rem, calc(100dvh - var(--topbar-h, 56px) - var(--overview-reserve, 84px)));
 }
 
-/* Mobile landscape ultra-compact adjustments */
-@media (max-height: 460px) and (orientation: landscape) {
+/* Mobile landscape ultra-compact adjustments + notch safe-area protection */
+@media (max-height: 500px) and (orientation: landscape) {
   .hud-landscape-compact {
     padding-top: 2px !important;
     padding-bottom: 2px !important;
   }
   .hud-landscape-hide {
     display: none !important;
+  }
+  [data-testid="top-bar"] {
+    padding-left: max(8px, env(safe-area-inset-left, 0px)) !important;
+    padding-right: max(8px, env(safe-area-inset-right, 0px)) !important;
+    padding-top: 3px !important;
+    padding-bottom: 3px !important;
+  }
+  [data-testid="build-menu"] {
+    padding-left: max(8px, env(safe-area-inset-left, 0px)) !important;
+    padding-right: max(8px, env(safe-area-inset-right, 0px)) !important;
+    max-height: 44dvh !important;
+  }
+  .game-screen button,
+  .game-screen a {
+    touch-action: manipulation;
   }
 }
 
