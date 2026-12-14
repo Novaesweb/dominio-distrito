@@ -789,6 +789,9 @@ export interface SaveDataV1 {
   taxRates?: TaxRates;
   activePolicyIds?: string[];
   municipalLoanDebt?: number;
+  departmentBudgets?: Record<string, number>;
+  dayNightMode?: 'auto' | 'day' | 'night';
+  disastersEnabled?: boolean;
   tiles: Array<{
     x: number;
     y: number;

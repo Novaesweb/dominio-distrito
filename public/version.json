@@ -1,8 +1,16 @@
 {
-  "latestVersion": "1.0.7",
+  "latestVersion": "1.0.8",
   "downloadUrl": "https://github.com/Novaesweb/dominio-distrito/releases/latest/download/dominio-dos-distritos.apk",
   "releaseUrl": "https://github.com/Novaesweb/dominio-distrito/releases/latest",
   "releases": [
+    {
+      "version": "1.0.8",
+      "title": "v1.0.8 — Secretarias Municipais, Aprovação Popular, Alertas Compactos e Distrito News Causal",
+      "notes": "Nova aba Secretarias na Prefeitura (orçamento 50%-150% + Aprovação Popular), alertas compactos por ícone no mapa, Distrito News 100% causal e persistência completa no save/load.",
+      "downloadUrl": "https://github.com/Novaesweb/dominio-distrito/releases/download/v1.0.8/dominio-dos-distritos.apk",
+      "releaseUrl": "https://github.com/Novaesweb/dominio-distrito/releases/tag/v1.0.8",
+      "publishedAt": "2026-12-14T01:15:00Z"
+    },
     {
       "version": "1.0.7",
       "title": "v1.0.7 — Detecção Inteligente de Versão Já Instalada",
@@ -18,14 +26,6 @@
       "downloadUrl": "https://github.com/Novaesweb/dominio-distrito/releases/download/v1.0.6/dominio-dos-distritos.apk",
       "releaseUrl": "https://github.com/Novaesweb/dominio-distrito/releases/tag/v1.0.6",
       "publishedAt": "2026-12-14T00:58:00Z"
-    },
-    {
-      "version": "1.0.5",
-      "title": "v1.0.5 — Verificador de Atualizações Instantâneo (sem limite da API)",
-      "notes": "Leitura de atualizações via raw.githubusercontent.com sem limite de consultas no Wi-Fi.",
-      "downloadUrl": "https://github.com/Novaesweb/dominio-distrito/releases/download/v1.0.5/dominio-dos-distritos.apk",
-      "releaseUrl": "https://github.com/Novaesweb/dominio-distrito/releases/tag/v1.0.5",
-      "publishedAt": "2026-12-14T00:20:00Z"
     }
   ]
 }

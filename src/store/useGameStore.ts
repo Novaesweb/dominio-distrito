@@ -20,6 +20,13 @@ import {
 import { MAP_SIZE, createInitialDistricts } from '../data/districts';
 import { DEFAULT_TAX_RATES, runEconomyTick } from '../engine/economy';
 import { CITY_POLICY_MAP, computeCityPolicyModifiers } from '../data/cityPolicies';
+import {
+  DEFAULT_DEPARTMENT_BUDGETS,
+  computeDepartmentImpact,
+  computePopularApproval,
+  type DepartmentBudgets,
+  type DepartmentId,
+} from '../data/municipalDepartments';
 import { CITY_EVENTS, type CityEventDefinition } from '../data/cityEvents';
 import {
   DISASTER_META,
@@ -144,7 +151,7 @@ const ROAD_UPGRADE_CHAIN: Record<string, string> = {
   road_dual_avenue: 'road_highway',
 };
 
-export type CityHallTab = 'overview' | 'budget' | 'policies' | 'alerts' | 'city';
+export type CityHallTab = 'overview' | 'budget' | 'departments' | 'policies' | 'alerts' | 'city';
 
 /**
  * Calcula a duração configurável de evolução em milissegundos (padrão 4 a 5 minutos).
@@ -315,6 +322,7 @@ interface GameState {
   dragCostPreview: DragCostPreview | null;
   taxRates: TaxRates;
   activePolicyIds: string[];
+  departmentBudgets: DepartmentBudgets;
   municipalLoanDebt: number;
   activeCityEvent: CityEventDefinition | null;
   lastEventDay: number;
@@ -513,6 +521,7 @@ interface GameState {
   generateShowcaseCity: () => void;
   setTaxRate: (sector: keyof TaxRates, rate: number, fromRemote?: boolean) => void;
   toggleCityPolicy: (policyId: string) => void;
+  setDepartmentBudget: (dept: DepartmentId, pct: number) => void;
   takeMunicipalLoan: (principal?: number) => void;
   repayMunicipalLoan: (amount?: number) => void;
   resolveCityEvent: (choiceId: string) => void;
@@ -643,6 +652,9 @@ function buildSavePayload(state: GameState): SaveDataV1 {
     taxRates: { ...state.taxRates },
     activePolicyIds: [...state.activePolicyIds],
     municipalLoanDebt: state.municipalLoanDebt,
+    departmentBudgets: { ...state.departmentBudgets },
+    dayNightMode: state.dayNightMode,
+    disastersEnabled: state.disastersEnabled,
     tiles: state.tiles.map((t) => ({
       x: t.x,
       y: t.y,
@@ -736,6 +748,7 @@ function buildInitialState(
     dragCostPreview: null as DragCostPreview | null,
     taxRates,
     activePolicyIds: [] as string[],
+    departmentBudgets: { ...DEFAULT_DEPARTMENT_BUDGETS },
     municipalLoanDebt: 0,
     activeCityEvent: null as CityEventDefinition | null,
     lastEventDay: 1,
@@ -1091,6 +1104,12 @@ function hydrateSaveIntoState(saved: SaveDataV1) {
     dragCostPreview: null as DragCostPreview | null,
     taxRates,
     activePolicyIds: Array.isArray(saved.activePolicyIds) ? saved.activePolicyIds.filter((id) => Boolean(CITY_POLICY_MAP[id])) : [],
+    departmentBudgets: {
+      ...DEFAULT_DEPARTMENT_BUDGETS,
+      ...(saved.departmentBudgets ?? {}),
+    } as DepartmentBudgets,
+    dayNightMode: saved.dayNightMode === 'day' || saved.dayNightMode === 'night' || saved.dayNightMode === 'auto' ? saved.dayNightMode : 'auto',
+    disastersEnabled: saved.disastersEnabled !== false,
     municipalLoanDebt: typeof saved.municipalLoanDebt === 'number' && Number.isFinite(saved.municipalLoanDebt) ? Math.max(0, Math.round(saved.municipalLoanDebt)) : 0,
     tiles,
     buildings: hydratedBuildings,
@@ -2875,6 +2894,16 @@ export const useGameStore = create<GameState>((set, get) => {
       if (!fromRemote) {
         broadcastActionIfConnected(get(), { kind: 'night', enabled: next });
       }
+    },
+
+    setDepartmentBudget: (dept, pct) => {
+      const clamped = Math.max(50, Math.min(150, Math.round(pct)));
+      set((s) => ({
+        departmentBudgets: {
+          ...s.departmentBudgets,
+          [dept]: clamped,
+        },
+      }));
     },
 
     toggleCityPolicy: (policyId) => {
@@ -5487,7 +5516,25 @@ export const useGameStore = create<GameState>((set, get) => {
         (d) => !d.expiresAtTick || nextTick < d.expiresAtTick
       );
       let nextNewsFeed = state.newsFeed;
+      const nonRoadCountNow = Object.values(finalBuildings).filter((b) => !BUILDING_MAP[b.defId]?.isRoad).length;
+      const deptImpact = computeDepartmentImpact(state.departmentBudgets, nonRoadCountNow);
+      if (!state.sandboxMode && deptImpact.dailyBudgetDelta !== 0) {
+        econ.snapshot.money = Math.max(0, econ.snapshot.money - deptImpact.dailyBudgetDelta);
+        econ.snapshot.netPerTick -= deptImpact.dailyBudgetDelta;
+      }
+      if (deptImpact.happinessDelta !== 0) {
+        econ.snapshot.happiness = Math.max(0, Math.min(100, econ.snapshot.happiness + deptImpact.happinessDelta));
+      }
+
       if (nextDay > state.day) {
+        const avgTax = (state.taxRates.residential + state.taxRates.commercial + state.taxRates.industrial) / 3;
+        const approvalPct = computePopularApproval({
+          happiness: econ.snapshot.happiness,
+          unemploymentRate: nextPopSim.unemploymentRatePct,
+          avgTaxRate: avgTax,
+          activeDisastersCount: nextDisasters.length,
+          averageFundingPct: deptImpact.averageFundingPct,
+        });
         const dailyArticle = buildDailyCityNews({
           day: nextDay,
           cityName: state.cityName,
@@ -5496,6 +5543,11 @@ export const useGameStore = create<GameState>((set, get) => {
           weather: state.weather,
           buildingCount: buildingCountNow,
           netPerTick: econ.snapshot.netPerTick,
+          unsuppliedPower: nextInfraSim.power.unsuppliedBuildings,
+          unsuppliedWater: nextInfraSim.water.unsuppliedBuildings,
+          unemploymentRate: nextPopSim.unemploymentRatePct,
+          municipalLoanDebt: nextLoanDebt,
+          approvalPct,
         });
         nextNewsFeed = [dailyArticle, ...nextNewsFeed].slice(0, 40);
       }

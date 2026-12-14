@@ -21,6 +21,11 @@ import {
   Zap,
 } from 'lucide-react';
 import { CITY_POLICIES, computeCityPolicyModifiers } from '../data/cityPolicies';
+import {
+  MUNICIPAL_DEPARTMENTS,
+  computeDepartmentImpact,
+  computePopularApproval,
+} from '../data/municipalDepartments';
 import { useGameStore } from '../store/useGameStore';
 import type { CityHallTab } from '../store/useGameStore';
 import type { TaxRates } from '../types/game';
@@ -93,6 +98,11 @@ export const CityHallModal: React.FC = () => {
   const taxRates = useGameStore((s) => s.taxRates);
   const economy = useGameStore((s) => s.economy);
   const activePolicyIds = useGameStore((s) => s.activePolicyIds);
+  const departmentBudgets = useGameStore((s) => s.departmentBudgets);
+  const setDepartmentBudget = useGameStore((s) => s.setDepartmentBudget);
+  const popSim = useGameStore((s) => s.popSim);
+  const buildings = useGameStore((s) => s.buildings);
+  const activeDisastersCount = useGameStore((s) => s.activeDisasters.length);
   const toggleCityPolicy = useGameStore((s) => s.toggleCityPolicy);
   const buildingsCount = useGameStore((s) => Object.keys(s.buildings).length);
 
@@ -117,6 +127,7 @@ export const CityHallModal: React.FC = () => {
       icon: <Bell className="w-3.5 h-3.5" />,
       badge: economy.activeAlerts.length,
     },
+    { id: 'departments', label: 'Secretarias', icon: <Landmark className="w-3.5 h-3.5" /> },
     { id: 'policies', label: 'Leis & Decretos', icon: <Shield className="w-3.5 h-3.5" />, badge: activePolicyIds.length || undefined },
     { id: 'city', label: 'Cidade & Exportar', icon: <Building2 className="w-3.5 h-3.5" /> },
   ];
@@ -577,6 +588,84 @@ export const CityHallModal: React.FC = () => {
               )}
             </div>
           )}
+
+          {tab === 'departments' && (() => {
+            const nonRoadCount = Object.keys(buildings).length;
+            const impact = computeDepartmentImpact(departmentBudgets, Math.max(1, Math.round(nonRoadCount * 0.6)));
+            const avgTax = (taxRates.residential + taxRates.commercial + taxRates.industrial) / 3;
+            const approvalPct = computePopularApproval({
+              happiness: economy.happiness,
+              unemploymentRate: popSim.unemploymentRatePct,
+              avgTaxRate: avgTax,
+              activeDisastersCount,
+              averageFundingPct: impact.averageFundingPct,
+            });
+            return (
+              <div className="space-y-3" data-testid="cityhall-departments-panel">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div className="rounded-xl bg-slate-900/90 border border-amber-400/30 p-3">
+                    <div className="text-[11px] text-slate-400">Aprovação Popular</div>
+                    <div className={`text-xl font-black mt-0.5 ${approvalPct >= 70 ? 'text-emerald-400' : approvalPct >= 45 ? 'text-amber-300' : 'text-rose-400'}`}>
+                      {approvalPct}%
+                    </div>
+                    <div className="text-[10px] text-slate-400 mt-0.5">
+                      Baseada em satisfação, impostos, empregos e serviços
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-slate-900/90 border border-slate-700 p-3">
+                    <div className="text-[11px] text-slate-400">Financiamento Médio</div>
+                    <div className="text-xl font-black text-sky-300 mt-0.5">{impact.averageFundingPct}%</div>
+                    <div className="text-[10px] text-slate-400 mt-0.5">
+                      Impacto na felicidade: {impact.happinessDelta >= 0 ? '+' : ''}{impact.happinessDelta} pts
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-slate-900/90 border border-slate-700 p-3">
+                    <div className="text-[11px] text-slate-400">Impacto na Folha Diária</div>
+                    <div className={`text-xl font-black mt-0.5 ${impact.dailyBudgetDelta <= 0 ? 'text-emerald-400' : 'text-amber-300'}`}>
+                      {impact.dailyBudgetDelta > 0 ? '-' : '+'}₡ {Math.abs(impact.dailyBudgetDelta).toLocaleString('pt-BR')}
+                    </div>
+                    <div className="text-[10px] text-slate-400 mt-0.5">
+                      {sandboxMode ? 'Modo Livre (sem débito real)' : 'Aplicado no fechamento diário'}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  {MUNICIPAL_DEPARTMENTS.map((dept) => {
+                    const val = departmentBudgets[dept.id] ?? 100;
+                    return (
+                      <div key={dept.id} className="rounded-xl bg-slate-900/85 border border-slate-800 p-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <div className="text-xs font-bold text-white">{dept.name}</div>
+                            <div className="text-[11px] text-slate-400">{dept.description}</div>
+                          </div>
+                          <span className={`px-2 py-0.5 rounded-lg text-xs font-black tabular-nums ${val >= 115 ? 'bg-emerald-500/20 text-emerald-300' : val <= 85 ? 'bg-rose-500/20 text-rose-300' : 'bg-sky-500/20 text-sky-300'}`}>
+                            {val}%
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          min={50}
+                          max={150}
+                          step={5}
+                          value={val}
+                          onChange={(e) => setDepartmentBudget(dept.id, Number(e.target.value))}
+                          className="w-full mt-2 accent-amber-400 cursor-pointer"
+                          aria-label={`Orçamento de ${dept.name}`}
+                        />
+                        <div className="flex justify-between text-[10px] text-slate-500 mt-0.5">
+                          <span>50% (Corte)</span>
+                          <span>100% (Padrão)</span>
+                          <span>150% (Investimento)</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
 
           {tab === 'policies' && (() => {
             const mods = computeCityPolicyModifiers(activePolicyIds);

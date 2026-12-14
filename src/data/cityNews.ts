@@ -155,8 +155,81 @@ export function buildDailyCityNews(params: {
   weather: string;
   buildingCount: number;
   netPerTick: number;
+  unsuppliedPower?: number;
+  unsuppliedWater?: number;
+  unemploymentRate?: number;
+  municipalLoanDebt?: number;
+  approvalPct?: number;
 }): CityNewsArticle {
-  const { day, cityName, population, happiness, weather, buildingCount, netPerTick } = params;
+  const {
+    day,
+    cityName,
+    population,
+    happiness,
+    weather,
+    buildingCount,
+    netPerTick,
+    unsuppliedPower = 0,
+    unsuppliedWater = 0,
+    unemploymentRate = 0,
+    municipalLoanDebt = 0,
+    approvalPct,
+  } = params;
+
+  // Prioriza notícias 100% causais ligadas ao estado real da simulação
+  if (unsuppliedPower >= 2) {
+    return {
+      id: `news_pow_d${day}_${Date.now().toString(36)}`,
+      day,
+      createdAt: Date.now(),
+      category: 'distritos',
+      urgent: true,
+      headline: `Alerta de Energia: ${unsuppliedPower} construções sofrem sem energia em ${cityName}`,
+      summary: `Moradores cobram ampliação das usinas ou extensão da rede elétrica para normalizar o fornecimento nos bairros.`,
+    };
+  }
+  if (unsuppliedWater >= 2) {
+    return {
+      id: `news_wat_d${day}_${Date.now().toString(36)}`,
+      day,
+      createdAt: Date.now(),
+      category: 'distritos',
+      urgent: true,
+      headline: `Abastecimento: ${unsuppliedWater} lotes aguardam conexão de água em ${cityName}`,
+      summary: `A Secretaria de Infraestrutura recomenda instalar estações de água ou expandir as tubulações subterrâneas.`,
+    };
+  }
+  if (population >= 20 && unemploymentRate >= 18) {
+    return {
+      id: `news_jobs_d${day}_${Date.now().toString(36)}`,
+      day,
+      createdAt: Date.now(),
+      category: 'economia',
+      headline: `Mercado de Trabalho: desemprego atinge ${Math.round(unemploymentRate)}% em ${cityName}`,
+      summary: `Empresários sugerem abrir novas zonas comerciais, indústrias ou serviços públicos para gerar empregos.`,
+    };
+  }
+  if (municipalLoanDebt > 0 && day % 2 === 0) {
+    return {
+      id: `news_debt_d${day}_${Date.now().toString(36)}`,
+      day,
+      createdAt: Date.now(),
+      category: 'economia',
+      headline: `Finanças Públicas: ${cityName} administra dívida municipal de ₡ ${municipalLoanDebt.toLocaleString('pt-BR')}`,
+      summary: `O saldo diário está em ${netPerTick >= 0 ? '+' : ''}₡ ${netPerTick.toLocaleString('pt-BR')}. Acompanhe no Livro Financeiro.`,
+    };
+  }
+  if (typeof approvalPct === 'number' && approvalPct >= 82 && day % 3 === 0) {
+    return {
+      id: `news_app_d${day}_${Date.now().toString(36)}`,
+      day,
+      createdAt: Date.now(),
+      category: 'cultura',
+      headline: `Aprovação em Alta: gestão de ${cityName} alcança ${approvalPct}% de aprovação popular`,
+      summary: `Moradores destacam a qualidade dos serviços públicos, infraestrutura ativa e organização urbana.`,
+    };
+  }
+
   const templates: Array<Omit<CityNewsArticle, 'id' | 'day' | 'createdAt'>> = [
     {
       category: 'economia',

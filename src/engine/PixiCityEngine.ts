@@ -233,20 +233,6 @@ interface BusLineRunner {
   pauseTimer: number;
 }
 
-const NEED_PILL_TEXT: Record<NeedKey, string> = {
-  road: 'Precisa de Rua',
-  power: 'Sem Energia',
-  water: 'Sem Água',
-  sewage: 'Sem Esgoto',
-  waste: 'Sem Lixo',
-  internet: 'Sem Internet',
-  security: 'Sem Segurança',
-  health: 'Sem Saúde',
-  education: 'Sem Escola',
-  commerce_leisure: 'Sem Lazer',
-  transit: 'Sem Ônibus',
-};
-
 const SEDAN_COLORS = [0xe2e8f0, 0xdc2626, 0x2563eb, 0xf8fafc, 0x059669, 0x475569, 0xea580c, 0x7c3aed];
 const SUV_COLORS = [0x334155, 0x1e3a5f, 0x991b1b, 0xf1f5f9, 0x0f766e, 0x52525b];
 const TRUCK_CAB_COLORS = [0x1d4ed8, 0xdc2626, 0xd97706, 0x047857, 0x334155];
@@ -1812,36 +1798,18 @@ export class PixiCityEngine {
       const badgeRoot = new Container();
       badgeRoot.position.set(ix, iy);
 
-      const label = new Text({
-        text: NEED_PILL_TEXT[need] ?? 'Atenção',
-        style: new TextStyle({
-          fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
-          fontSize: 10.5,
-          fontWeight: '700',
-          fill: 0xffffff,
-        }),
-      });
-      label.anchor.set(0, 0.5);
-
-      const iconAreaW = 16;
-      const padLeft = 6;
-      const padRight = 8;
-      const pillH = 20;
-      const pillW = Math.max(66, padLeft + iconAreaW + label.width + padRight);
-      const leftX = -pillW / 2;
-      const topY = -pillH - 4;
-      const midY = topY + pillH / 2;
-      const iconCx = leftX + padLeft + 6;
+      // Ícone circular compacto (substitui faixas largas de texto sobre construções)
+      const radius = 9.5;
+      const midY = -radius - 4.5;
+      const iconCx = 0;
 
       const pg = new Graphics();
-      // Ponteiro triangular inferior apontando exatamente para o topo da construção
-      pg.poly([-4, -4.5, 4, -4.5, 0, 0.5]).fill({ color: bgCol, alpha: 0.96 });
-      pg.roundRect(leftX, topY, pillW, pillH, 10)
+      // Ponteiro triangular discreto apontando para o topo da construção
+      pg.poly([-3.5, -5, 3.5, -5, 0, 0]).fill({ color: bgCol, alpha: 0.94 });
+      pg.circle(iconCx, midY, radius)
         .fill({ color: 0x081326, alpha: 0.92 })
-        .stroke({ color: bgCol, width: 1.75, alpha: 0.96 });
-
-      // Círculo do ícone à esquerda
-      pg.circle(iconCx, midY, 6.2).fill({ color: bgCol, alpha: 0.28 });
+        .stroke({ color: bgCol, width: 1.8, alpha: 0.96 });
+      pg.circle(iconCx, midY, 6.4).fill({ color: bgCol, alpha: 0.24 });
 
       if (need === 'road') {
         pg.moveTo(iconCx - 2.6, midY + 3.5).lineTo(iconCx - 1.1, midY - 3.5)
@@ -1888,8 +1856,7 @@ export class PixiCityEngine {
         pg.rect(iconCx - 3.6, midY - 1.2, 7.2, 2.4).fill({ color: 0xfda4af });
       }
 
-      label.position.set(leftX + padLeft + iconAreaW, midY);
-      badgeRoot.addChild(pg, label);
+      badgeRoot.addChild(pg);
       this.buildingAlertLabelsLayer.addChild(badgeRoot);
     }
 

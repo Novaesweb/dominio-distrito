@@ -1,4 +1,4 @@
-export const APP_VERSION = '1.0.7';
+export const APP_VERSION = '1.0.8';
 export const GITHUB_REPO = 'Novaesweb/dominio-distrito';
 export const RAW_VERSION_URL = `https://raw.githubusercontent.com/${GITHUB_REPO}/main/public/version.json`;
 export const GITHUB_RELEASES_API = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
