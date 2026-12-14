@@ -1,5 +1,6 @@
-export const APP_VERSION = '1.0.4';
+export const APP_VERSION = '1.0.5';
 export const GITHUB_REPO = 'Novaesweb/dominio-distrito';
+export const RAW_VERSION_URL = `https://raw.githubusercontent.com/${GITHUB_REPO}/main/public/version.json`;
 export const GITHUB_RELEASES_API = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
 export const GITHUB_RELEASES_LIST_API = `https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=6`;
 export const LATEST_APK_FALLBACK_URL = `https://github.com/${GITHUB_REPO}/releases/latest/download/dominio-dos-distritos.apk`;
@@ -23,6 +24,20 @@ export interface AppReleaseEntry {
   publishedAt: string;
   isNewer: boolean;
   isCurrent: boolean;
+}
+
+interface RawVersionManifest {
+  latestVersion?: string;
+  downloadUrl?: string;
+  releaseUrl?: string;
+  releases?: Array<{
+    version: string;
+    title?: string;
+    notes?: string;
+    downloadUrl?: string;
+    releaseUrl?: string;
+    publishedAt?: string;
+  }>;
 }
 
 function normalizeVersion(raw: string): number[] {
@@ -58,7 +73,34 @@ interface RawGithubRelease {
   assets?: Array<{ name?: string; browser_download_url?: string }>;
 }
 
+async function fetchRawManifest(): Promise<RawVersionManifest | null> {
+  try {
+    const res = await fetch(`${RAW_VERSION_URL}?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) return null;
+    return (await res.json()) as RawVersionManifest;
+  } catch {
+    return null;
+  }
+}
+
 export async function checkForAppUpdate(): Promise<AppUpdateInfo | null> {
+  // 1. Tenta primeiro o manifesto estático (sem limite de API do GitHub!)
+  const manifest = await fetchRawManifest();
+  if (manifest?.latestVersion) {
+    const latest = manifest.latestVersion.replace(/^v/i, '');
+    const firstRel = manifest.releases?.[0];
+    return {
+      currentVersion: APP_VERSION,
+      latestVersion: latest,
+      hasUpdate: isNewerVersion(latest, APP_VERSION),
+      downloadUrl: manifest.downloadUrl || LATEST_APK_FALLBACK_URL,
+      releaseUrl: manifest.releaseUrl || `https://github.com/${GITHUB_REPO}/releases/latest`,
+      releaseNotes: firstRel?.notes ?? '',
+      publishedAt: firstRel?.publishedAt,
+    };
+  }
+
+  // 2. Fallback para API oficial do GitHub Releases
   try {
     const res = await fetch(GITHUB_RELEASES_API, {
       headers: { Accept: 'application/vnd.github+json' },
@@ -88,6 +130,25 @@ export async function checkForAppUpdate(): Promise<AppUpdateInfo | null> {
 }
 
 export async function fetchRecentAppReleases(): Promise<AppReleaseEntry[]> {
+  // 1. Manifesto estático (sem limite de requisições)
+  const manifest = await fetchRawManifest();
+  if (manifest?.releases && manifest.releases.length > 0) {
+    return manifest.releases.map((r) => {
+      const version = r.version.replace(/^v/i, '');
+      return {
+        version,
+        title: r.title?.trim() || `Versão v${version}`,
+        notes: (r.notes ?? '').trim(),
+        downloadUrl: r.downloadUrl || LATEST_APK_FALLBACK_URL,
+        releaseUrl: r.releaseUrl || `https://github.com/${GITHUB_REPO}/releases/tag/v${version}`,
+        publishedAt: r.publishedAt ?? '',
+        isNewer: isNewerVersion(version, APP_VERSION),
+        isCurrent: version === APP_VERSION,
+      };
+    });
+  }
+
+  // 2. Fallback para API do GitHub
   try {
     const res = await fetch(GITHUB_RELEASES_LIST_API, {
       headers: { Accept: 'application/vnd.github+json' },
