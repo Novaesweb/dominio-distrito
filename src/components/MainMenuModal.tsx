@@ -25,6 +25,11 @@ import {
   setAudioSettings,
   type AudioSettings,
 } from '../engine/soundEngine';
+import {
+  getGraphicsSettings,
+  setGraphicsSettings,
+  type GraphicsSettings,
+} from '../engine/graphicsSettings';
 import { AppUpdatesPanel } from './AppUpdatesPanel';
 import { useGameStore } from '../store/useGameStore';
 
@@ -64,6 +69,37 @@ export const MainMenuModal: React.FC<{ onExit: () => void }> = ({ onExit }) => {
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [audio, setAudio] = useState(() => getAudioSettings());
+  const [gfx, setGfx] = useState<GraphicsSettings>(() => getGraphicsSettings());
+
+  const applyMobileProfile = (profile: 'battery' | 'balanced' | 'ultra') => {
+    const next =
+      profile === 'battery'
+        ? setGraphicsSettings({ quality: 'low', maxFps: 30, vegetationDetails: false })
+        : profile === 'balanced'
+          ? setGraphicsSettings({ quality: 'medium', maxFps: 60, vegetationDetails: false })
+          : setGraphicsSettings({ quality: 'high', maxFps: 60, vegetationDetails: true });
+    setGfx(next);
+    playSound('click');
+  };
+
+  const handleShareCity = async () => {
+    const raw = exportCityJson();
+    const filename = `${cityName.toLowerCase().replace(/\s+/g, '-')}-dominio-dos-distritos.json`;
+    try {
+      const file = new File([raw], filename, { type: 'application/json' });
+      if (navigator.share && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({
+          title: `Backup da cidade ${cityName}`,
+          text: `Backup da minha cidade em Domínio dos Distritos.`,
+          files: [file],
+        });
+        return;
+      }
+    } catch {
+      // Usuário cancelou ou fallback para download
+    }
+    handleExport();
+  };
 
   const updateAudio = (patch: Partial<AudioSettings>) => {
     const next = setAudioSettings(patch);
@@ -530,6 +566,43 @@ export const MainMenuModal: React.FC<{ onExit: () => void }> = ({ onExit }) => {
 
             </>
           )}
+          {/* Perfil de Bateria / FPS Mobile & Compartilhar Cidade */}
+          <div className="rounded-xl border border-sky-400/25 bg-slate-900/80 p-3 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-slate-100">Desempenho & Bateria no Celular</span>
+              <span className="text-[10px] font-mono text-sky-300">{gfx.maxFps} FPS • {gfx.quality.toUpperCase()}</span>
+            </div>
+            <div className="grid grid-cols-3 gap-1.5">
+              <button
+                type="button"
+                onClick={() => applyMobileProfile('battery')}
+                className={`py-1.5 px-2 rounded-lg text-[11px] font-bold border cursor-pointer transition ${gfx.maxFps === 30 ? 'bg-emerald-500/25 border-emerald-400 text-emerald-100' : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:bg-slate-700'}`}
+              >
+                🔋 Economia (30)
+              </button>
+              <button
+                type="button"
+                onClick={() => applyMobileProfile('balanced')}
+                className={`py-1.5 px-2 rounded-lg text-[11px] font-bold border cursor-pointer transition ${gfx.maxFps === 60 && gfx.quality === 'medium' ? 'bg-sky-500/25 border-sky-400 text-sky-100' : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:bg-slate-700'}`}
+              >
+                ⚖️ Balanceado
+              </button>
+              <button
+                type="button"
+                onClick={() => applyMobileProfile('ultra')}
+                className={`py-1.5 px-2 rounded-lg text-[11px] font-bold border cursor-pointer transition ${gfx.maxFps === 60 && (gfx.quality === 'high' || gfx.quality === 'ultra') ? 'bg-amber-500/25 border-amber-400 text-amber-100' : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:bg-slate-700'}`}
+              >
+                ✨ Máximo
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleShareCity()}
+              className="w-full py-2 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/35 text-sky-100 text-xs font-bold cursor-pointer transition"
+            >
+              📤 Compartilhar Backup da Cidade (WhatsApp / Drive)
+            </button>
+          </div>
           <AppUpdatesPanel compact />
         </div>
 

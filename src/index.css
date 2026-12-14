@@ -1,13 +1,13 @@
 @import "tailwindcss";
 
 :root {
-  --hud-navy-top: rgba(16, 38, 76, 0.93);
-  --hud-navy-bot: rgba(7, 18, 38, 0.96);
-  --hud-navy-deep: rgba(5, 13, 28, 0.95);
-  --hud-border: rgba(96, 165, 250, 0.28);
-  --hud-border-gold: rgba(251, 191, 36, 0.58);
+  --hud-navy-top: rgba(14, 34, 68, 0.82);
+  --hud-navy-bot: rgba(6, 16, 34, 0.89);
+  --hud-navy-deep: rgba(4, 11, 24, 0.90);
+  --hud-border: rgba(125, 211, 252, 0.24);
+  --hud-border-gold: rgba(251, 191, 36, 0.56);
   --hud-glow-sky: rgba(56, 189, 248, 0.24);
-  --hud-glow-gold: rgba(245, 158, 11, 0.34);
+  --hud-glow-gold: rgba(245, 158, 11, 0.36);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
@@ -30,38 +30,41 @@
   }
 }
 
-/* ===== Game HUD Commercial Surfaces & 3D Beveled Tactile Buttons ===== */
+/* ===== Game HUD Commercial Glassmorphism Surfaces & Tactile Buttons ===== */
 .game-panel {
   background: linear-gradient(180deg, var(--hud-navy-top) 0%, var(--hud-navy-bot) 100%);
   border: 1px solid var(--hud-border);
   box-shadow:
-    0 12px 30px rgba(2, 8, 22, 0.58),
-    inset 0 1px 0 rgba(186, 230, 253, 0.22),
-    inset 0 -2px 0 rgba(2, 6, 18, 0.55);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+    0 14px 36px rgba(2, 8, 22, 0.52),
+    0 2px 8px rgba(2, 8, 22, 0.35),
+    inset 0 1px 0 rgba(224, 242, 254, 0.24),
+    inset 0 -1px 0 rgba(2, 6, 18, 0.45);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
 }
 
 .game-panel-gold {
-  background: linear-gradient(180deg, rgba(20, 44, 86, 0.95) 0%, rgba(8, 20, 42, 0.97) 100%);
+  background: linear-gradient(180deg, rgba(18, 40, 80, 0.86) 0%, rgba(7, 18, 38, 0.92) 100%);
   border: 1px solid var(--hud-border-gold);
   box-shadow:
-    0 14px 34px rgba(2, 8, 22, 0.62),
-    0 0 0 1px rgba(251, 191, 36, 0.14),
-    inset 0 1px 0 rgba(254, 243, 199, 0.25),
-    inset 0 -2px 0 rgba(2, 6, 18, 0.65);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+    0 18px 42px rgba(2, 8, 22, 0.62),
+    0 0 0 1px rgba(251, 191, 36, 0.16),
+    inset 0 1px 0 rgba(254, 243, 199, 0.32),
+    inset 0 -1px 0 rgba(2, 6, 18, 0.55);
+  backdrop-filter: blur(20px) saturate(155%);
+  -webkit-backdrop-filter: blur(20px) saturate(155%);
 }
 
 .game-btn-3d {
-  background: linear-gradient(180deg, rgba(25, 56, 108, 0.94) 0%, rgba(12, 30, 62, 0.97) 100%);
-  border: 1px solid rgba(125, 211, 252, 0.28);
-  border-bottom: 3px solid rgba(4, 12, 28, 0.92);
+  background: linear-gradient(180deg, rgba(24, 56, 108, 0.84) 0%, rgba(11, 28, 58, 0.92) 100%);
+  border: 1px solid rgba(147, 197, 253, 0.28);
+  border-bottom: 2.5px solid rgba(4, 12, 28, 0.9);
   box-shadow:
-    0 4px 12px rgba(2, 8, 22, 0.42),
-    inset 0 1px 0 rgba(186, 230, 253, 0.26);
-  transition: transform 110ms ease, filter 130ms ease, border-color 140ms ease, box-shadow 140ms ease;
+    0 4px 12px rgba(2, 8, 22, 0.38),
+    inset 0 1px 0 rgba(224, 242, 254, 0.26);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), filter 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
 }
 
 .game-btn-3d:hover:not(:disabled) {
@@ -126,9 +129,13 @@
 }
 
 .game-pill {
-  background: linear-gradient(180deg, rgba(10, 24, 52, 0.92) 0%, rgba(6, 15, 34, 0.95) 100%);
-  border: 1px solid rgba(96, 165, 250, 0.24);
-  box-shadow: inset 0 1px 2px rgba(2, 6, 18, 0.55), 0 2px 6px rgba(2, 8, 22, 0.3);
+  background: linear-gradient(180deg, rgba(10, 25, 54, 0.78) 0%, rgba(5, 14, 32, 0.86) 100%);
+  border: 1px solid rgba(147, 197, 253, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(224, 242, 254, 0.14),
+    0 3px 10px rgba(2, 8, 22, 0.28);
+  backdrop-filter: blur(12px) saturate(135%);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
 }
 
 @keyframes hudPopIn {
@@ -154,11 +161,41 @@
 }
 
 .hud-pop-in {
-  animation: hudPopIn 160ms cubic-bezier(0.2, 0.85, 0.3, 1) forwards;
+  animation: hudPopIn 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .hud-sheet-up {
-  animation: hudSheetUp 200ms cubic-bezier(0.2, 0.9, 0.25, 1) forwards;
+  animation: hudSheetUp 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Botão e painel Roxo Real para a Loja Exclusiva (Dominium Store) */
+.game-btn-purple {
+  background: linear-gradient(180deg, #9333ea 0%, #7c3aed 50%, #5b21b6 100%);
+  border: 1.5px solid rgba(216, 180, 254, 0.65);
+  box-shadow:
+    0 3px 0 rgba(46, 16, 101, 0.92),
+    0 5px 14px rgba(124, 58, 237, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  transition: transform 110ms ease, filter 110ms ease, box-shadow 110ms ease;
+}
+.game-btn-purple:hover {
+  filter: brightness(1.08);
+}
+.game-btn-purple:active {
+  transform: translateY(1.5px);
+  box-shadow:
+    0 1px 0 rgba(46, 16, 101, 0.95),
+    inset 0 1px 2px rgba(0, 0, 0, 0.28);
+}
+
+.game-panel-purple {
+  background: linear-gradient(180deg, rgba(28, 18, 56, 0.95) 0%, rgba(15, 11, 36, 0.97) 100%);
+  border: 1.5px solid rgba(192, 132, 252, 0.55);
+  box-shadow:
+    0 12px 34px rgba(8, 5, 24, 0.72),
+    inset 0 1px 0 rgba(233, 213, 255, 0.16);
+  backdrop-filter: blur(12px);
 }
 
 /* Custom subtle scrollbars for build menu and panels */

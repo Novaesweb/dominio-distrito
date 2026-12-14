@@ -46,6 +46,12 @@ const CityEventModal = lazy(() =>
 const CityNewspaperModal = lazy(() =>
   import('./components/CityNewspaperModal').then((m) => ({ default: m.CityNewspaperModal }))
 );
+const DailyRewardModal = lazy(() =>
+  import('./components/DailyRewardModal').then((m) => ({ default: m.DailyRewardModal }))
+);
+const InGameStoreModal = lazy(() =>
+  import('./components/InGameStoreModal').then((m) => ({ default: m.InGameStoreModal }))
+);
 
 import { useGameStore } from './store/useGameStore';
 
@@ -273,6 +279,8 @@ export function App({ onReady, onError, onExit }: { onReady: () => void; onError
         {showMultiplayerModal && <MultiplayerModal />}
         {hasActiveCityEvent && <CityEventModal />}
         {showNewspaperModal && <CityNewspaperModal />}
+        <DailyRewardModal />
+        <InGameStoreModal />
       </Suspense>
 
       {/* Botão flutuante discreto para restaurar interface no Modo Cinematográfico */}

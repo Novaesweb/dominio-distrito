@@ -6,7 +6,10 @@ export type SoundEffectKind =
   | 'upgrade'
   | 'terrain'
   | 'save'
-  | 'error';
+  | 'error'
+  | 'coin'
+  | 'siren'
+  | 'meteor';
 
 export interface AudioSettings {
   /** Compatibilidade legada: espelho de !muted */
@@ -195,6 +198,18 @@ export function playSound(kind: SoundEffectKind): void {
         break;
       case 'error':
         playTone(ctx, 220, 165, 0.11, v * 0.65, 'square');
+        break;
+      case 'coin':
+        playTone(ctx, 987.77, 987.77, 0.08, v * 0.65, 'sine', 0);
+        playTone(ctx, 1318.5, 1318.5, 0.16, v * 0.72, 'sine', 0.07);
+        break;
+      case 'siren':
+        playTone(ctx, 680, 920, 0.22, v * 0.55, 'triangle', 0);
+        playTone(ctx, 920, 680, 0.24, v * 0.5, 'triangle', 0.22);
+        break;
+      case 'meteor':
+        playTone(ctx, 150, 45, 0.42, v * 1.15, 'sawtooth', 0);
+        playTone(ctx, 90, 38, 0.55, v * 1.1, 'triangle', 0.08);
         break;
     }
   } catch {

@@ -2,7 +2,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { hasPremiumProduct } from '../engine/premiumStore';
 import { getRailwayLayout } from '../engine/railway';
 import {
+  Award,
   Building2,
+  Gem,
   BusFront,
   Check,
   ChevronDown,
@@ -49,7 +51,6 @@ import {
   getTitleForLevel,
 } from '../data/economyCatalog';
 import {
-  INFRA_NETWORK_TOOL_CATALOG,
   NEED_LABELS,
   getBuildingResourceProfile,
   getRequiredNeedsForLevel,
@@ -70,17 +71,8 @@ import type {
   LeisureSubcategory,
   ResidentialSubcategory,
 } from '../types/game';
-import {
-  IconBuildHelmet,
-  IconFactory3D,
-  IconHouse3D,
-  IconLeisure3D,
-  IconMoreGrid3D,
-  IconNature3D,
-  IconRoad3D,
-  IconServices3D,
-  IconShop3D,
-} from './GameHudIcons';
+import { IconBuildHelmet } from './GameHudIcons';
+import { BottomHubPopovers, type HubMenuId } from './BottomHubPopovers';
 
 type MenuTabId =
   | 'infra_roads'
@@ -829,7 +821,7 @@ export const BuildMenu: React.FC = () => {
   const [mobilePreviewBuilding, setMobilePreviewBuilding] = useState<BuildingDefinition | null>(null);
   const [mobilePreviewNetTool, setMobilePreviewNetTool] = useState<InfraNetworkToolCatalogItem | null>(null);
   const [showFavoritesTab, setShowFavoritesTab] = useState(false);
-  const [moreGroupOpen, setMoreGroupOpen] = useState(false);
+  const [activeHub, setActiveHub] = useState<HubMenuId>(null);
   const [dockMinimized, setDockMinimized] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [onlyAvailable, setOnlyAvailable] = useState(false);
@@ -852,7 +844,7 @@ export const BuildMenu: React.FC = () => {
     const ro = new ResizeObserver(updateH);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [uiHidden, showBuildMenu, dockMinimized, activeCategory, activeInfraSub, showFavoritesTab, moreGroupOpen, searchQuery]);
+  }, [uiHidden, showBuildMenu, dockMinimized, activeCategory, activeInfraSub, showFavoritesTab, activeHub, searchQuery]);
 
   if (uiHidden) return null;
 
@@ -864,28 +856,19 @@ export const BuildMenu: React.FC = () => {
       : 'infrastructure'
     : activeCategory;
 
-  const isMoreCategoryActive =
-    activeTabId === 'infrastructure' ||
-    activeTabId === 'megastructures' ||
-    activeTabId === 'military' ||
-    activeTabId === 'favorites';
-
   const handleSelectTab = (tab: MenuTabSpec) => {
     setSearchQuery('');
+    setActiveHub(null);
     if (tab.id === 'favorites') {
       setShowFavoritesTab(true);
-      setMoreGroupOpen(true);
     } else if (tab.category) {
       setShowFavoritesTab(false);
       setActiveCategory(tab.category);
       if (tab.infraSub) {
         setActiveInfraSub(tab.infraSub);
       } else if (tab.id === 'infrastructure' && activeInfraSub === 'roads') {
-        setActiveInfraSub('railway');
+        setActiveInfraSub('energy');
       }
-      setMoreGroupOpen(
-        tab.id === 'infrastructure' || tab.id === 'megastructures' || tab.id === 'military'
-      );
     }
     setDockMinimized(false);
     setShowBuildMenu(true);
@@ -895,36 +878,22 @@ export const BuildMenu: React.FC = () => {
     setMobilePreviewNetTool(null);
   };
 
-  const handleDockButton = (target: 'build' | 'residential' | 'commercial' | 'industrial' | 'services' | 'leisure' | 'infra_roads' | 'decoration' | 'more') => {
+  const handleDockButton = (target: 'build' | 'gestao' | 'ferramentas' | 'progressao' | 'loja') => {
     setDockMinimized(false);
+    if (target === 'loja') {
+      setActiveHub(null);
+      setShowBuildMenu(false);
+      window.dispatchEvent(new CustomEvent('dd:open-store'));
+      return;
+    }
     if (target === 'build') {
+      setActiveHub(null);
       toggleBuildMenu();
       return;
     }
-    if (target === 'more') {
-      if (showBuildMenu && isMoreCategoryActive) {
-        setShowBuildMenu(false);
-        setMoreGroupOpen(false);
-        return;
-      }
-      setMoreGroupOpen(true);
-      if (!isMoreCategoryActive) {
-        setShowFavoritesTab(false);
-        setActiveCategory('infrastructure');
-        if (activeInfraSub === 'roads') setActiveInfraSub('energy');
-      }
-      setShowBuildMenu(true);
-      return;
-    }
-    const tab = MENU_TABS.find((t) => t.id === target);
-    if (!tab) return;
-    if (showBuildMenu && activeTabId === tab.id && !searchQuery.trim()) {
-      setShowBuildMenu(false);
-      return;
-    }
-    handleSelectTab(tab);
+    setShowBuildMenu(false);
+    setActiveHub((cur) => (cur === target ? null : target));
   };
-
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
   // Construções filtradas (busca ou aba atual — ocultando modelos legados cartoon e destacando novidades primeiro)
@@ -977,19 +946,8 @@ export const BuildMenu: React.FC = () => {
   // Mantém novidades ("NOVO") logo no início de cada categoria para acesso imediato
   const items = [...filteredItems].sort((a, b) => Number(Boolean(b.isNew)) - Number(Boolean(a.isNew)));
 
-  // Ferramentas de rede filtradas (aparecem diretamente em Energia, Água, Esgoto, Telecomunicações e na Busca!)
-  const networkTools: InfraNetworkToolCatalogItem[] = normalizedQuery
-    ? INFRA_NETWORK_TOOL_CATALOG.filter(
-        (t) =>
-          !t.isEraser &&
-          (t.name.toLowerCase().includes(normalizedQuery) ||
-            t.description.toLowerCase().includes(normalizedQuery) ||
-            t.purpose.toLowerCase().includes(normalizedQuery) ||
-            t.badge.toLowerCase().includes(normalizedQuery))
-      )
-    : !showFavoritesTab && activeCategory === 'infrastructure'
-    ? INFRA_NETWORK_TOOL_CATALOG.filter((t) => t.infraSubcategory === activeInfraSub)
-    : [];
+  // As ruas já conduzem energia, água, esgoto e internet automaticamente — sem postes/cabos/canos manuais no menu!
+  const networkTools: InfraNetworkToolCatalogItem[] = [];
 
   const renderThumb = (b: BuildingDefinition) => {
     if (b.isRoad) return <RoadThumbnail variant={b.roadVariant} />;
@@ -1087,86 +1045,56 @@ export const BuildMenu: React.FC = () => {
     return b.category === 'leisure' ? 'Lazer & Valor' : 'Paisagismo';
   };
 
+  const anyBuildNew = MENU_TABS.some((t) => tabHasNew(t));
+  const isEditingToolActive =
+    toolMode !== 'select' && toolMode !== 'build' && toolMode !== 'infra';
+
   const dockButtons: Array<{
-    id: 'build' | 'residential' | 'commercial' | 'industrial' | 'services' | 'leisure' | 'infra_roads' | 'decoration' | 'more';
+    id: 'build' | 'gestao' | 'ferramentas' | 'progressao' | 'loja';
     label: string;
     icon: React.ReactNode;
     active: boolean;
     gold?: boolean;
+    purple?: boolean;
     hasNew?: boolean;
   }> = [
     {
       id: 'build',
       label: 'Construir',
-      icon: <IconBuildHelmet className="w-6 h-6" />,
+      icon: <IconBuildHelmet className="w-5 h-5 sm:w-6 sm:h-6" />,
       active: showBuildMenu,
-      gold: true,
+      gold: showBuildMenu,
+      hasNew: anyBuildNew,
     },
     {
-      id: 'residential',
-      label: 'Moradias',
-      icon: <IconHouse3D className="w-6 h-6" />,
-      active: showBuildMenu && activeTabId === 'residential',
-      hasNew: tabHasNew(MENU_TABS.find((t) => t.id === 'residential')!),
+      id: 'gestao',
+      label: 'Gestão',
+      icon: <Landmark className="w-5 h-5 sm:w-6 sm:h-6 text-sky-300" />,
+      active: activeHub === 'gestao',
+      gold: activeHub === 'gestao',
     },
     {
-      id: 'commercial',
-      label: 'Comércio',
-      icon: <IconShop3D className="w-6 h-6" />,
-      active: showBuildMenu && activeTabId === 'commercial',
-      hasNew: tabHasNew(MENU_TABS.find((t) => t.id === 'commercial')!),
+      id: 'ferramentas',
+      label: 'Ferramentas',
+      icon: <Wrench className="w-5 h-5 sm:w-6 sm:h-6 text-amber-300" />,
+      active: activeHub === 'ferramentas' || isEditingToolActive,
+      gold: activeHub === 'ferramentas',
     },
     {
-      id: 'industrial',
-      label: 'Indústrias',
-      icon: <IconFactory3D className="w-6 h-6" />,
-      active: showBuildMenu && activeTabId === 'industrial',
-      hasNew: tabHasNew(MENU_TABS.find((t) => t.id === 'industrial')!),
+      id: 'progressao',
+      label: 'Progressão',
+      icon: <Award className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-300" />,
+      active: activeHub === 'progressao',
+      gold: activeHub === 'progressao',
     },
     {
-      id: 'services',
-      label: 'Serviços',
-      icon: <IconServices3D className="w-6 h-6" />,
-      active: showBuildMenu && activeTabId === 'services',
-      hasNew: tabHasNew(MENU_TABS.find((t) => t.id === 'services')!),
-    },
-    {
-      id: 'leisure',
-      label: 'Lazer',
-      icon: <IconLeisure3D className="w-6 h-6" />,
-      active: showBuildMenu && activeTabId === 'leisure',
-      hasNew: tabHasNew(MENU_TABS.find((t) => t.id === 'leisure')!),
-    },
-    {
-      id: 'infra_roads',
-      label: 'Ruas',
-      icon: <IconRoad3D className="w-6 h-6" />,
-      active: showBuildMenu && activeTabId === 'infra_roads',
-      hasNew: tabHasNew(MENU_TABS.find((t) => t.id === 'infra_roads')!),
-    },
-    {
-      id: 'decoration',
-      label: 'Natureza',
-      icon: <IconNature3D className="w-6 h-6" />,
-      active: showBuildMenu && activeTabId === 'decoration',
-      hasNew: tabHasNew(MENU_TABS.find((t) => t.id === 'decoration')!),
-    },
-    {
-      id: 'more',
-      label: 'Mais',
-      icon: <IconMoreGrid3D className="w-6 h-6" />,
-      active: showBuildMenu && isMoreCategoryActive,
-      hasNew:
-        tabHasNew(MENU_TABS.find((t) => t.id === 'infrastructure')!) ||
-        tabHasNew(MENU_TABS.find((t) => t.id === 'megastructures')!) ||
-        tabHasNew(MENU_TABS.find((t) => t.id === 'military')!),
+      id: 'loja',
+      label: 'Loja',
+      icon: <Gem className="w-5 h-5 sm:w-6 sm:h-6 text-fuchsia-200" />,
+      active: false,
+      purple: true,
     },
   ];
-
-  const moreSubTabs = MENU_TABS.filter((t) =>
-    t.id === 'infrastructure' || t.id === 'megastructures' || t.id === 'military' || t.id === 'favorites'
-  );
-
   return (
     <section
       ref={dockRef}
@@ -1214,61 +1142,69 @@ export const BuildMenu: React.FC = () => {
         />
       )}
 
+      {/* ===== PAINÉIS DOS MENUS PRINCIPAIS (Gestão, Ferramentas, Progressão) ===== */}
+      {activeHub && !dockMinimized && (
+        <BottomHubPopovers
+          activeHub={activeHub}
+          onClose={() => setActiveHub(null)}
+          onOpenRoads={() => {
+            setActiveHub(null);
+            setShowFavoritesTab(false);
+            setActiveCategory('infrastructure');
+            setActiveInfraSub('roads');
+            setShowBuildMenu(true);
+          }}
+          onOpenRailways={() => {
+            setActiveHub(null);
+            setShowFavoritesTab(false);
+            setActiveCategory('infrastructure');
+            setActiveInfraSub('railway');
+            setShowBuildMenu(true);
+          }}
+        />
+      )}
+
       {/* ===== CATÁLOGO RETRÁTIL DE CONSTRUÇÕES (abre acima do dock flutuante) ===== */}
       {showBuildMenu && !dockMinimized && (
       <div className="pointer-events-auto game-panel-gold hud-sheet-up w-full max-w-5xl rounded-2xl overflow-hidden">
         {/* Cabeçalho do catálogo: Sub-abas extras (quando em Mais) + Busca (PC e Celular) + Fechar */}
         <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 border-b border-amber-400/20 bg-[#0b1a33]/90">
           <div className="flex items-center gap-1 overflow-x-auto no-scrollbar flex-1 min-w-0 pr-1">
-            {isMoreCategoryActive || moreGroupOpen ? (
-              moreSubTabs.map((tab) => {
-                const active = !normalizedQuery && activeTabId === tab.id;
-                const hasNew = tabHasNew(tab);
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => handleSelectTab(tab)}
-                    data-testid={`cat-tab-${tab.id}`}
-                    className={`px-2.5 py-1 rounded-xl text-[11px] font-bold flex items-center gap-1 transition cursor-pointer whitespace-nowrap shrink-0 ${
-                      active
-                        ? 'game-btn-active text-white'
-                        : 'game-pill text-slate-300 hover:text-white'
-                    }`}
-                  >
-                    <span style={{ color: tab.accent }}>{tab.icon}</span>
-                    <span>{tab.id === 'favorites' ? 'Favoritos ★' : tab.label}</span>
-                    {hasNew && (
-                      <span
-                        data-testid={`cat-new-badge-${tab.id}`}
-                        className="px-1.5 py-0.2 rounded-full bg-emerald-400 text-slate-950 text-[8px] font-black uppercase tracking-wider leading-tight"
-                      >
-                        NOVO
+            {MENU_TABS.map((tab) => {
+              const active = !normalizedQuery && activeTabId === tab.id;
+              const hasNew = tabHasNew(tab);
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => handleSelectTab(tab)}
+                  data-testid={`cat-tab-${tab.id}`}
+                  className={`px-2.5 py-1 rounded-xl text-[11px] font-bold flex items-center gap-1 transition cursor-pointer whitespace-nowrap shrink-0 ${
+                    active
+                      ? 'game-btn-gold text-slate-950'
+                      : 'game-pill text-slate-200 hover:text-white'
+                  }`}
+                >
+                  <span style={{ color: active ? '#0f172a' : tab.accent }}>{tab.icon}</span>
+                  <span>{tab.id === 'favorites' ? 'Favoritos ★' : tab.label}</span>
+                  {hasNew && (
+                    <span
+                      data-testid={`cat-new-badge-${tab.id}`}
+                      className="px-1.5 py-0.2 rounded-full bg-emerald-400 text-slate-950 text-[8px] font-black uppercase tracking-wider leading-tight"
+                    >
+                      NOVO
+                    </span>
+                  )}
+                  {tab.id === 'favorites' &&
+                    visibleBuildings.filter((b) => favoriteBuildingIds.includes(b.id)).length > 0 && (
+                      <span className="text-[9px] px-1 rounded bg-amber-400/25 text-amber-200 font-black">
+                        {visibleBuildings.filter((b) => favoriteBuildingIds.includes(b.id)).length}
                       </span>
                     )}
-                    {tab.id === 'favorites' &&
-                      visibleBuildings.filter((b) => favoriteBuildingIds.includes(b.id)).length > 0 && (
-                        <span className="text-[9px] px-1 rounded bg-amber-400/25 text-amber-200 font-black">
-                          {visibleBuildings.filter((b) => favoriteBuildingIds.includes(b.id)).length}
-                        </span>
-                      )}
-                  </button>
-                );
-              })
-            ) : (
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="text-xs font-black text-amber-300 tracking-wide truncate">
-                  {normalizedQuery
-                    ? `Busca: "${searchQuery}"`
-                    : MENU_TABS.find((t) => t.id === activeTabId)?.label ?? 'Catálogo'}
-                </span>
-                <span className="text-[10px] font-semibold text-slate-400 hidden sm:inline">
-                  • {items.length + networkTools.length} opções
-                </span>
-              </div>
-            )}
+                </button>
+              );
+            })}
           </div>
-
           {/* Filtro Disponíveis + Pesquisa rápida + Botão Fechar catálogo */}
           <div className="flex items-center gap-1.5 shrink-0 pl-1.5 border-l border-sky-400/20">
             {!sandboxMode && (
@@ -1730,8 +1666,9 @@ export const BuildMenu: React.FC = () => {
         onClick={() => {
           if (dockMinimized) {
             setDockMinimized(false);
-          } else if (showBuildMenu) {
+          } else if (showBuildMenu || activeHub) {
             setShowBuildMenu(false);
+            setActiveHub(null);
           } else {
             setDockMinimized(true);
           }
@@ -1762,8 +1699,10 @@ export const BuildMenu: React.FC = () => {
               type="button"
               onClick={() => handleDockButton(btn.id)}
               data-testid={btn.id === 'build' ? 'btn-expand-build-menu' : `cat-tab-${btn.id}`}
-              className={`relative shrink-0 min-w-[48px] sm:min-w-[66px] min-h-[44px] sm:min-h-[54px] px-1.5 sm:px-2 py-1 rounded-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer transition ${
-                btn.gold
+              className={`relative shrink-0 min-w-[60px] sm:min-w-[82px] min-h-[46px] sm:min-h-[54px] px-2 sm:px-3 py-1 rounded-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer transition ${
+                btn.purple
+                  ? 'game-btn-purple text-white'
+                  : btn.gold
                   ? 'game-btn-gold'
                   : btn.active
                   ? 'game-btn-active text-white'

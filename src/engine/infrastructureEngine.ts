@@ -180,22 +180,22 @@ function buildNeedGuidance(
     case 'power':
       return {
         guidance: overloaded
-          ? 'Rede elétrica em sobrecarga. Construa mais usinas (solar, eólica ou elétrica) ou evolua as existentes.'
-          : 'Construção sem energia elétrica. Estenda postes/cabos conectados a uma usina ativa na Central de Infraestrutura.',
+          ? 'Rede elétrica em sobrecarga. Construa mais usinas (solar, eólica ou elétrica) encostadas em qualquer rua.'
+          : 'Construção sem energia. As ruas já conduzem energia automaticamente — basta construir uma Usina encostada na malha viária!',
         fixAction: { kind: 'infra', layer: 'power', tool: 'power_pole' },
       };
     case 'water':
       return {
         guidance: overloaded
-          ? 'Rede de água sem capacidade suficiente. Construa ou evolua Estações de Água conectadas à tubulação.'
-          : 'Sua construção está sem água. Construa uma tubulação azul conectada a uma Estação de Água.',
+          ? 'Rede de água sem capacidade suficiente. Construa ou evolua Estações de Água encostadas em qualquer rua.'
+          : 'Construção sem água. As ruas já levam água automaticamente — basta construir uma Estação de Água encostada na rua!',
         fixAction: { kind: 'infra', layer: 'water', tool: 'water_pipe' },
       };
     case 'sewage':
       return {
         guidance: overloaded
-          ? 'Estação de Saneamento sobrecarregada. Amplie ou evolua a rede de tratamento de esgoto.'
-          : 'Sem rede de esgoto. Instale tubulação roxa conectada a uma Estação de Saneamento.',
+          ? 'Estação de Saneamento sobrecarregada. Amplie ou evolua sua ETE encostada em qualquer rua.'
+          : 'Sem rede de esgoto. As ruas já coletam esgoto automaticamente — basta construir uma Estação de Saneamento (ETE) na rua!',
         fixAction: { kind: 'infra', layer: 'sewage', tool: 'sewage_pipe' },
       };
     case 'waste':
@@ -598,7 +598,8 @@ export function evaluateCityInfrastructure(
   }
 
   // ==================== 2. REDE ELÉTRICA POR COMPONENTE (SEÇÃO 4) ====================
-  const powerNodes = new Set<string>(Object.keys(networks.power));
+  // As próprias ruas já conduzem energia automaticamente (além de postes/cabos manuais em terreno sem rua)
+  const powerNodes = new Set<string>([...Object.keys(networks.power), ...roadVarByKey.keys()]);
   const powerCapByKey = new Map<string, number>();
   const powerProducersByKey = new Map<string, string[]>();
   const powerSubstationKeys = new Set<string>();
@@ -656,7 +657,8 @@ export function evaluateCityInfrastructure(
   }
 
   // ==================== 3. REDE DE ÁGUA SUBTERRÂNEA (SEÇÃO 5) ====================
-  const waterNodes = new Set<string>(Object.keys(networks.water));
+  // As próprias ruas já possuem encanamento de água embutido automaticamente
+  const waterNodes = new Set<string>([...Object.keys(networks.water), ...roadVarByKey.keys()]);
   const waterCapByKey = new Map<string, number>();
   const waterProducersByKey = new Map<string, string[]>();
   for (const m of metas) {
@@ -699,7 +701,8 @@ export function evaluateCityInfrastructure(
   }
 
   // ==================== 4. REDE DE ESGOTO INDEPENDENTE (SEÇÃO 6) ====================
-  const sewageNodes = new Set<string>(Object.keys(networks.sewage));
+  // As próprias ruas já conduzem coleta de esgoto automaticamente até a ETE
+  const sewageNodes = new Set<string>([...Object.keys(networks.sewage), ...roadVarByKey.keys()]);
   const sewageCapByKey = new Map<string, number>();
   const sewageProducersByKey = new Map<string, string[]>();
   for (const m of metas) {
@@ -742,7 +745,8 @@ export function evaluateCityInfrastructure(
   }
 
   // ==================== 5. REDE DE INTERNET: FIBRA + ANTENAS (SEÇÃO 8) ====================
-  const internetNodes = new Set<string>(Object.keys(networks.internet));
+  // As ruas também conduzem fibra óptica automaticamente a partir de torres/centrais
+  const internetNodes = new Set<string>([...Object.keys(networks.internet), ...roadVarByKey.keys()]);
   const internetCapByKey = new Map<string, number>();
   const antennas: Array<{ x: number; y: number; cap: number; used: number }> = [];
   let fiberCount = 0;

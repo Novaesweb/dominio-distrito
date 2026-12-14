@@ -1,8 +1,16 @@
 {
-  "latestVersion": "1.0.9",
+  "latestVersion": "1.1.0",
   "downloadUrl": "https://github.com/Novaesweb/dominio-distrito/releases/latest/download/dominio-dos-distritos.apk",
   "releaseUrl": "https://github.com/Novaesweb/dominio-distrito/releases/latest",
   "releases": [
+    {
+      "version": "1.1.0",
+      "title": "v1.1.0 — Mega Atualização: Nova Tela Inicial Cinematográfica, HUD de 5 Pilares, Loja no Jogo e Novas Construções HD",
+      "notes": "Nova tela inicial cinematográfica animada com configurações rápidas e 5 cards interativos; novo menu inferior de 5 pilares (Construir, Gestão, Ferramentas, Progressão e Loja roxa dentro do jogo); barra direita enxuta e notificações discretas; ruas com energia/água/esgoto automáticos; 6 novas casas brasileiras HD; 7 marcos exclusivos com fogos, fonte musical e farol animados; Recompensa Diária 7 dias; controle de 30/60 FPS e compartilhamento de backup no Android.",
+      "downloadUrl": "https://github.com/Novaesweb/dominio-distrito/releases/download/v1.1.0/dominio-dos-distritos.apk",
+      "releaseUrl": "https://github.com/Novaesweb/dominio-distrito/releases/tag/v1.1.0",
+      "publishedAt": "2026-12-14T16:36:00Z"
+    },
     {
       "version": "1.0.9",
       "title": "v1.0.9 — Apartamentos HD, Mover/Renomear Rápido, Layout Limpo e Auto-Limpeza de Destroços",
@@ -18,14 +26,6 @@
       "downloadUrl": "https://github.com/Novaesweb/dominio-distrito/releases/download/v1.0.8/dominio-dos-distritos.apk",
       "releaseUrl": "https://github.com/Novaesweb/dominio-distrito/releases/tag/v1.0.8",
       "publishedAt": "2026-12-14T01:15:00Z"
-    },
-    {
-      "version": "1.0.7",
-      "title": "v1.0.7 — Detecção Inteligente de Versão Já Instalada",
-      "notes": "O aplicativo agora identifica quando você já está na última versão instalada, exibindo o selo 'Já instalada' sem pedir para baixar novamente.",
-      "downloadUrl": "https://github.com/Novaesweb/dominio-distrito/releases/download/v1.0.7/dominio-dos-distritos.apk",
-      "releaseUrl": "https://github.com/Novaesweb/dominio-distrito/releases/tag/v1.0.7",
-      "publishedAt": "2026-12-14T01:02:00Z"
     }
   ]
 }

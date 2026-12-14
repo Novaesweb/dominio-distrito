@@ -3134,6 +3134,10 @@ export const useGameStore = create<GameState>((set, get) => {
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('dd:disaster-fx', { detail: disaster }));
       }
+      if (kind === 'fire') {
+        playSound('siren');
+        triggerHaptic('alert');
+      }
       state.requestCameraFocus(tx, ty);
       state.pushNotification('danger', `${meta.emoji} ${meta.label}!`, article.headline);
     },

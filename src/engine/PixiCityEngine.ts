@@ -76,6 +76,7 @@ import {
 } from './graphicsSettings';
 import { ambientAudio } from './ambientAudio';
 import { triggerHaptic } from './haptics';
+import { playSound } from './soundEngine';
 import { indexTreeTiles, shouldDrawTree, treeChunkBounds, treeRenderDensity } from './treeRenderIndex';
 import { getBuildingWorkStatus } from './constructionStages';
 import { CUSTOM_DISTRICT_TYPE_META } from './customDistricts';
@@ -5421,6 +5422,9 @@ export class PixiCityEngine {
     }
 
     if (this.waterSparklePts.length > 0) {
+      const todMin = this.snapshot.timeOfDayMinutes ?? 720;
+      const isGoldenHour = !isNight && ((todMin >= 330 && todMin <= 430) || (todMin >= 1005 && todMin <= 1125));
+      const sparkleColor = isNight ? 0x7dd3fc : isGoldenHour ? 0xfde68a : 0xe0f2fe;
       const sparkleStep = (quality === 'high' || quality === 'ultra') ? 1 : quality === 'medium' ? 2 : 4;
       for (let i = 0; i < this.waterSparklePts.length; i += sparkleStep) {
         const sp = this.waterSparklePts[i];
@@ -5436,15 +5440,40 @@ export class PixiCityEngine {
         const glow = Math.sin(p) * 0.5 + 0.5;
         if (glow < 0.28) continue;
         const drift = Math.cos(p * 0.7) * 4.5;
-        const halfLen = 13 + glow * 18;
+        const halfLen = (isGoldenHour ? 16 : 13) + glow * 18;
         const waveY = sp.y + Math.sin(p * 0.6) * 6;
         wg.moveTo(sp.x - halfLen + drift, waveY)
           .quadraticCurveTo(sp.x + drift, waveY - 4 - glow * 4, sp.x + halfLen + drift, waveY - 2)
           .stroke({
-            color: isNight ? 0x7dd3fc : 0xe0f2fe,
-            width: 2.0,
-            alpha: (glow - 0.18) * (isNight ? 0.27 : 0.54),
+            color: sparkleColor,
+            width: isGoldenHour ? 2.4 : 2.0,
+            alpha: (glow - 0.18) * (isNight ? 0.27 : isGoldenHour ? 0.68 : 0.54),
           });
+      }
+    }
+
+    // Sombras suaves de nuvens deslizando lentamente pela ilha durante o dia (profundidade 3D)
+    if (!isNight && quality !== 'low') {
+      const spanW = Math.max(1200, waterBounds.maxX - waterBounds.minX + 600);
+      const spanH = Math.max(800, waterBounds.maxY - waterBounds.minY + 400);
+      const cloudAlpha = this.snapshot.weather === 'rain' ? 0.08 : this.snapshot.weather === 'partly_cloudy' ? 0.065 : 0.04;
+      for (let c = 0; c < 4; c++) {
+        const seed = c * 317.3;
+        const cx =
+          waterBounds.minX -
+          250 +
+          (((this.elapsedTime * (12 + c * 2.5) + seed * 3.1) % spanW) + spanW) % spanW;
+        const cy =
+          waterBounds.minY -
+          120 +
+          (((c * 240 + Math.sin(this.elapsedTime * 0.06 + c) * 45) % spanH) + spanH) % spanH;
+        const rx = 140 + (c % 2) * 55;
+        const ry = rx * 0.48;
+        ag.ellipse(cx, cy, rx, ry).fill({ color: 0x0f172a, alpha: cloudAlpha });
+        ag.ellipse(cx + rx * 0.35, cy + ry * 0.15, rx * 0.68, ry * 0.65).fill({
+          color: 0x0f172a,
+          alpha: cloudAlpha * 0.75,
+        });
       }
     }
 
@@ -6462,6 +6491,88 @@ export class PixiCityEngine {
 
     // 7. Efeitos visuais reais de desastres na cidade (meteoro, incêndio, vendaval, tempestade elétrica)
     this.renderDisasterEffects(ag, dtSec, isNight);
+    // 8. Animações especiais dos itens exclusivos da Loja (Torre de Fogos, Farol, Base Espacial, Fonte Musical)
+    this.renderExclusiveLandmarkEffects(ag, isNight);
+  }
+
+  private renderExclusiveLandmarkEffects(ag: Graphics, isNight: boolean): void {
+    const snap = this.snapshot;
+    if (!snap) return;
+    const t = this.elapsedTime;
+    for (const b of Object.values(snap.buildings)) {
+      if (
+        b.defId !== 'prem_torre_fogos' &&
+        b.defId !== 'prem_marina_farol' &&
+        b.defId !== 'prem_base_espacial' &&
+        b.defId !== 'prem_fonte_musical'
+      ) {
+        continue;
+      }
+      const def = BUILDING_MAP[b.defId];
+      const { w, h } = getBuildingFootprint(def);
+      const pt = gridToWorld(b.x + (w - 1) * 0.5, b.y + (h - 1) * 0.5);
+
+      if (b.defId === 'prem_base_espacial') {
+        // Vapor criogênico suave subindo da base do foguete
+        for (let s = 0; s < 3; s++) {
+          const ph = (t * 0.45 + s * 0.33 + b.x * 0.1) % 1;
+          const sx = pt.x - 10 + Math.sin(t * 1.4 + s * 2) * 8;
+          const sy = pt.y - 12 - ph * 34;
+          ag.circle(sx, sy, 4 + ph * 8).fill({ color: 0xf1f5f9, alpha: (1 - ph) * 0.32 });
+        }
+      } else if (b.defId === 'prem_marina_farol' && isNight) {
+        // Feixe de luz dourado giratório do farol à noite
+        const ang = t * 1.15 + b.x;
+        const bx = pt.x;
+        const by = pt.y - 46;
+        const len = 135;
+        const spread = 0.22;
+        ag.moveTo(bx, by)
+          .lineTo(bx + Math.cos(ang - spread) * len, by + Math.sin(ang - spread) * len * 0.52)
+          .lineTo(bx + Math.cos(ang + spread) * len, by + Math.sin(ang + spread) * len * 0.52)
+          .closePath()
+          .fill({ color: 0xfef08a, alpha: 0.22 });
+        ag.circle(bx, by, 5.5).fill({ color: 0xfef9c3, alpha: 0.9 });
+      } else if (b.defId === 'prem_fonte_musical') {
+        // Jatos d'água brilhantes e halo luminoso
+        const pulse = 0.5 + 0.5 * Math.sin(t * 4.5 + b.y);
+        ag.ellipse(pt.x, pt.y - 6, 22 + pulse * 6, 11 + pulse * 3).fill({
+          color: isNight ? 0x38bdf8 : 0x7dd3fc,
+          alpha: isNight ? 0.28 : 0.14,
+        });
+        for (let j = 0; j < 4; j++) {
+          const jAng = (j / 4) * Math.PI * 2 + t * 0.9;
+          const jx = pt.x + Math.cos(jAng) * (10 + pulse * 6);
+          const jy = pt.y - 16 - pulse * 10 + Math.sin(jAng) * 4;
+          ag.circle(jx, jy, 2.2).fill({ color: j % 2 === 0 ? 0x7dd3fc : 0xfde047, alpha: 0.85 });
+        }
+      } else if (b.defId === 'prem_torre_fogos' && isNight) {
+        // Fogos de artifício coloridos estourando no céu à noite!
+        const cycle = (t * 0.52 + b.x * 0.19) % 1;
+        const fx = pt.x + Math.sin(Math.floor(t * 0.52) * 3.1) * 28;
+        const fy = pt.y - 88 - Math.cos(Math.floor(t * 0.52) * 2.3) * 18;
+        const cols = [0xfbbf24, 0x38bdf8, 0xf472b6, 0x34d399];
+        const col = cols[Math.floor(t * 0.52 + b.y) % cols.length];
+        if (cycle < 0.25) {
+          const rise = cycle / 0.25;
+          ag.circle(pt.x + (fx - pt.x) * rise, pt.y - 26 + (fy - (pt.y - 26)) * rise, 2.6).fill({
+            color: 0xfef08a,
+            alpha: 0.92,
+          });
+        } else {
+          const burst = (cycle - 0.25) / 0.75;
+          const fade = Math.max(0, 1 - burst);
+          for (let sp = 0; sp < 10; sp++) {
+            const ang = (sp / 10) * Math.PI * 2;
+            const dist = burst * 36;
+            ag.circle(fx + Math.cos(ang) * dist, fy + Math.sin(ang) * dist * 0.78 + burst * 10, 2.4 * fade + 0.6).fill({
+              color: col,
+              alpha: fade * 0.92,
+            });
+          }
+        }
+      }
+    }
   }
 
   private renderDisasterEffects(ag: Graphics, dtSec: number, isNight: boolean): void {
@@ -6545,6 +6656,7 @@ export class PixiCityEngine {
           m.dustSpawned = true;
           this.cameraShakeTime = 0.55;
           triggerHaptic('meteor');
+          playSound('meteor');
           this.spawnBuildDust(m.x, m.y, 95);
         }
         m.shockwave += dtSec * 1.25;

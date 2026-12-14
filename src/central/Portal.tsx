@@ -102,7 +102,7 @@ export default function Portal(){
  const totalNotices=phase==='central'?noticeCount(soloCities):0;
  const navPage=page==='Criar cidade'?'Novo jogo':page;
  return <div className={'dd'+(!motion?' still':'')}>
- {phase==='boot'?<Boot done={bootDone}/>:phase==='login'?<Login enter={()=>{go('Início');setPhase('central');}}/>:
+ {phase==='boot'?<Boot done={bootDone}/>:phase==='login'?<Login motion={motion} onChangeMotion={v=>{localStorage.setItem('dd:motion',v?'on':'off');setMotion(v);}} enter={()=>{go('Início');setPhase('central');}}/>:
  <div className={'dd-shell'+(collapsed?' compact':'')+(drawer?' drawer-open':'')}>
  {drawer&&<button className="dd-scrim" aria-label="Fechar navegação" onClick={()=>showDrawer(false)}/>}
  <aside className="dd-side"><div className="dd-sidebrand"><img src={image('marca')} alt="Domínio dos Distritos"/><button aria-label="Fechar navegação" className="dd-mobile" onClick={()=>showDrawer(false)}><X/></button></div>

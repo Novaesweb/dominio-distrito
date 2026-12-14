@@ -55,6 +55,13 @@ function reportNetworkPath(coords: NetworkCell[]) {
   });
 }
 
+function detectTouchDevice(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    (window.innerWidth < 768 || window.innerHeight < 520 || 'ontouchstart' in window)
+  );
+}
+
 export const CityCanvas: React.FC<{ onReady: () => void; onError: () => void }> = ({ onReady, onError }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<PixiCityEngine | null>(null);
@@ -289,9 +296,7 @@ export const CityCanvas: React.FC<{ onReady: () => void; onError: () => void }> 
   const cycleBuildRotation = useGameStore((s) => s.cycleBuildRotation);
 
   // Posicionamento seguro por toque (Celular): prévia ancorada com ✅ Confirmar / 🔄 Girar / ❌ Cancelar
-  const lastPointerTypeRef = useRef<string>(
-    typeof window !== 'undefined' && window.innerWidth < 768 ? 'touch' : 'mouse'
-  );
+  const lastPointerTypeRef = useRef<string>(detectTouchDevice() ? 'touch' : 'mouse');
   const [pendingTouchTile, setPendingTouchTile] = useState<{ x: number; y: number } | null>(null);
 
   const selectedBuildDef = selectedBuildId ? BUILDING_MAP[selectedBuildId] : null;
@@ -301,8 +306,7 @@ export const CityCanvas: React.FC<{ onReady: () => void; onError: () => void }> 
 
   useEffect(() => {
     const isTouchMode =
-      lastPointerTypeRef.current === 'touch' ||
-      (typeof window !== 'undefined' && window.innerWidth < 768);
+      lastPointerTypeRef.current === 'touch' || detectTouchDevice();
     if (usesTouchConfirmation && isTouchMode && engineRef.current) {
       const center = engineRef.current.getCenterGridTile();
       setPendingTouchTile(center);
@@ -338,8 +342,7 @@ export const CityCanvas: React.FC<{ onReady: () => void; onError: () => void }> 
         if (st.toolMode === 'build' && st.selectedBuildId) {
           const def = BUILDING_MAP[st.selectedBuildId];
           const isTouch =
-            lastPointerTypeRef.current === 'touch' ||
-            (typeof window !== 'undefined' && window.innerWidth < 768);
+            lastPointerTypeRef.current === 'touch' || detectTouchDevice();
           if (isTouch && def && !def.isRoad && def.id !== 'infra_rail_track') {
             setPendingTouchTile({ x: gx, y: gy });
             engine.setHoverTile(gx, gy);

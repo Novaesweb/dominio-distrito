@@ -20,9 +20,44 @@ export const PREMIUM_PRODUCTS = [
     description: 'Peça decorativa exclusiva em 3D com animação de cruzar os braços para deixar sua cidade ainda mais estilosa. Apenas enfeite: não precisa de energia, água nem funcionários.',
     image: '/sprites/kits/mech-robot-hd.webp', price: 900,
   },
+  {
+    id: 'base-espacial', buildingId: 'prem_base_espacial', name: 'Base Espacial & Foguete', rarity: 'Lendário',
+    description: 'Plataforma de lançamento orbital 3×3 com foguete pronto e vapor criogênico animado. Marco monumental decorativo que eleva o prestígio da cidade sem exigir energia ou funcionários.',
+    image: '/sprites/mega/prem_base_espacial.png', price: 1600,
+  },
+  {
+    id: 'castelo-medieval', buildingId: 'prem_castelo_medieval', name: 'Castelo Medieval Real', rarity: 'Épico',
+    description: 'Fortaleza histórica de pedra 3×3 com torres, bandeiras reais, ponte levadiça e jardim nobre. Decoração monumental que traz turismo e charme histórico.',
+    image: '/sprites/mega/prem_castelo_medieval.png', price: 1400,
+  },
+  {
+    id: 'complexo-olimpico', buildingId: 'prem_arena_olimpica', name: 'Arena Olímpica Monumental', rarity: 'Épico',
+    description: 'Estádio esportivo 3×3 com cobertura escultural branca, gramado iluminado e praça arborizada. Grande marco de lazer e felicidade para toda a ilha.',
+    image: '/sprites/mega/prem_arena_olimpica.png', price: 1500,
+  },
+  {
+    id: 'marina-vip-farol', buildingId: 'prem_marina_farol', name: 'Marina VIP & Farol Iluminado', rarity: 'Épico',
+    description: 'Píer costeiro 2×2 com iates de luxo, calçadão de palmeiras e farol com feixe de luz giratório real à noite!',
+    image: '/sprites/mega/prem_marina_farol.png', price: 1150,
+  },
+  {
+    id: 'torre-de-cristal', buildingId: 'prem_torre_cristal', name: 'Torre de Cristal (Arranha-Céu)', rarity: 'Lendário',
+    description: 'O arranha-céu residencial mais luxuoso do jogo (3×3) com vidro azul-cristal, detalhes dourados, jardins suspensos e heliponto. Abriga 320 moradores VIP!',
+    image: '/sprites/mega/prem_torre_cristal.png', price: 2100,
+  },
+  {
+    id: 'torre-de-fogos', buildingId: 'prem_torre_fogos', name: 'Torre de Fogos de Artifício', rarity: 'Lendário',
+    description: 'Pavilhão festivo dourado 2×2 que solta fogos de artifício coloridos automaticamente no céu toda vez que anoitece! Apenas enfeite: sem energia, água ou manutenção.',
+    image: '/sprites/mega/prem_torre_fogos.png', price: 950,
+  },
+  {
+    id: 'fonte-musical', buildingId: 'prem_fonte_musical', name: 'Fonte Musical Iluminada', rarity: 'Épico',
+    description: 'Praça de mármore 2×2 com fonte monumental de jatos d’água animados e iluminação turquesa/dourada ao anoitecer! Apenas enfeite: sem energia ou manutenção.',
+    image: '/sprites/mega/prem_fonte_musical.png', price: 850,
+  },
 ] as const;
 const KEY = 'dd:premium_collection_demo_v1';
-const STARTING_BALANCE = 5500;
+const STARTING_BALANCE = 25000;
 export interface PremiumAccount { balance: number; owned: string[] }
 export function getPremiumAccount(): PremiumAccount {
   let owned: string[] = [];
