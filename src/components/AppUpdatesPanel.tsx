@@ -3,7 +3,6 @@ import { CheckCircle2, Download, ExternalLink, RefreshCw, Sparkles } from 'lucid
 import {
   APP_VERSION,
   GITHUB_REPO,
-  LATEST_APK_FALLBACK_URL,
   checkForAppUpdate,
   fetchRecentAppReleases,
   type AppReleaseEntry,
@@ -73,7 +72,7 @@ export const AppUpdatesPanel: React.FC<{ compact?: boolean }> = ({ compact = fal
       <div className="rounded-xl border border-emerald-400/30 bg-slate-900/80 p-3 space-y-2">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-bold text-slate-100">
-            <Download size={14} className="text-emerald-400" />
+            <CheckCircle2 size={14} className="text-emerald-400" />
             <span>Atualizações do App</span>
             <span className="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-mono text-amber-300">
               v{APP_VERSION}
@@ -106,21 +105,13 @@ export const AppUpdatesPanel: React.FC<{ compact?: boolean }> = ({ compact = fal
             </a>
           </div>
         ) : (
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
+          <div className="flex items-center gap-1.5 text-[11px] text-emerald-300/95 font-medium">
+            <CheckCircle2 size={13} className="shrink-0 text-emerald-400" />
             <span>
               {loading
                 ? 'Verificando novas versões no GitHub...'
-                : errorMsg || `Seu app está na versão mais recente (v${APP_VERSION}).`}
+                : errorMsg || `Tudo atualizado! Você já está na última versão (v${APP_VERSION}).`}
             </span>
-            <a
-              href={LATEST_APK_FALLBACK_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-sky-300 hover:text-sky-200 font-semibold"
-            >
-              <ExternalLink size={11} />
-              <span>Baixar último APK</span>
-            </a>
           </div>
         )}
       </div>
@@ -177,24 +168,13 @@ export const AppUpdatesPanel: React.FC<{ compact?: boolean }> = ({ compact = fal
             </a>
           </div>
         ) : (
-          <div className="rounded-xl border border-slate-700 bg-slate-950/60 p-3.5 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-xs text-slate-200">
-              <CheckCircle2 size={16} className="text-emerald-400 shrink-0" />
-              <span>
-                {loading
-                  ? 'Consultando últimas versões publicadas no GitHub...'
-                  : errorMsg || `Seu aplicativo já está atualizado na versão mais recente (v${APP_VERSION}).`}
-              </span>
-            </div>
-            <a
-              href={LATEST_APK_FALLBACK_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/35 text-sky-200 text-xs font-bold transition"
-            >
-              <Download size={13} />
-              <span>Baixar APK mais recente</span>
-            </a>
+          <div className="rounded-xl border border-emerald-500/35 bg-emerald-950/25 p-3.5 flex items-center gap-2.5 text-xs text-emerald-100">
+            <CheckCircle2 size={18} className="text-emerald-400 shrink-0" />
+            <span>
+              {loading
+                ? 'Consultando últimas versões publicadas no GitHub...'
+                : errorMsg || `Tudo atualizado! Você já está com a versão mais recente (v${APP_VERSION}) instalada.`}
+            </span>
           </div>
         )}
       </div>
@@ -230,7 +210,9 @@ export const AppUpdatesPanel: React.FC<{ compact?: boolean }> = ({ compact = fal
                 className={`rounded-xl border p-3.5 flex flex-wrap items-center justify-between gap-3 ${
                   rel.isNewer
                     ? 'border-emerald-400/45 bg-emerald-950/25'
-                    : 'border-slate-700/70 bg-slate-950/50'
+                    : rel.isCurrent
+                      ? 'border-amber-400/40 bg-amber-950/15'
+                      : 'border-slate-700/70 bg-slate-950/50'
                 }`}
               >
                 <div className="min-w-0 flex-1 space-y-1">
@@ -258,15 +240,27 @@ export const AppUpdatesPanel: React.FC<{ compact?: boolean }> = ({ compact = fal
                     </p>
                   )}
                 </div>
-                <a
-                  href={rel.downloadUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-100 text-xs font-bold transition"
-                >
-                  <Download size={13} />
-                  <span>Baixar APK</span>
-                </a>
+
+                {rel.isNewer ? (
+                  <a
+                    href={rel.downloadUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black transition"
+                  >
+                    <Download size={13} />
+                    <span>Baixar e Atualizar</span>
+                  </a>
+                ) : rel.isCurrent ? (
+                  <span className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 text-xs font-bold">
+                    <CheckCircle2 size={13} />
+                    <span>Já instalada</span>
+                  </span>
+                ) : (
+                  <span className="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800/80 text-slate-400 text-[11px] font-semibold">
+                    Versão anterior
+                  </span>
+                )}
               </div>
             ))}
           </div>

@@ -1,12 +1,20 @@
 {
-  "latestVersion": "1.0.6",
+  "latestVersion": "1.0.7",
   "downloadUrl": "https://github.com/Novaesweb/dominio-distrito/releases/latest/download/dominio-dos-distritos.apk",
   "releaseUrl": "https://github.com/Novaesweb/dominio-distrito/releases/latest",
   "releases": [
     {
+      "version": "1.0.7",
+      "title": "v1.0.7 — Detecção Inteligente de Versão Já Instalada",
+      "notes": "O aplicativo agora identifica quando você já está na última versão instalada, exibindo o selo 'Já instalada' sem pedir para baixar novamente.",
+      "downloadUrl": "https://github.com/Novaesweb/dominio-distrito/releases/download/v1.0.7/dominio-dos-distritos.apk",
+      "releaseUrl": "https://github.com/Novaesweb/dominio-distrito/releases/tag/v1.0.7",
+      "publishedAt": "2026-12-14T01:02:00Z"
+    },
+    {
       "version": "1.0.6",
       "title": "v1.0.6 — Assinatura Fixa para Atualizações por Cima sem Conflito",
-      "notes": "Keystore fixa para que todas as próximas atualizações (v1.0.7+) instalem diretamente por cima no Android sem conflito de pacote.",
+      "notes": "Keystore fixa para que todas as próximas atualizações instalem diretamente por cima no Android sem conflito de pacote.",
       "downloadUrl": "https://github.com/Novaesweb/dominio-distrito/releases/download/v1.0.6/dominio-dos-distritos.apk",
       "releaseUrl": "https://github.com/Novaesweb/dominio-distrito/releases/tag/v1.0.6",
       "publishedAt": "2026-12-14T00:58:00Z"
@@ -18,14 +26,6 @@
       "downloadUrl": "https://github.com/Novaesweb/dominio-distrito/releases/download/v1.0.5/dominio-dos-distritos.apk",
       "releaseUrl": "https://github.com/Novaesweb/dominio-distrito/releases/tag/v1.0.5",
       "publishedAt": "2026-12-14T00:20:00Z"
-    },
-    {
-      "version": "1.0.4",
-      "title": "v1.0.4 — Pacote Completo Mobile (-71 MB no APK!)",
-      "notes": "Perfil mobile otimizado, botão Voltar inteligente, auto-save ao minimizar, vibração tátil, proteção de notch e 316 sprites comprimidos (-71,8 MB).",
-      "downloadUrl": "https://github.com/Novaesweb/dominio-distrito/releases/download/v1.0.4/dominio-dos-distritos.apk",
-      "releaseUrl": "https://github.com/Novaesweb/dominio-distrito/releases/tag/v1.0.4",
-      "publishedAt": "2026-12-14T00:09:00Z"
     }
   ]
 }
