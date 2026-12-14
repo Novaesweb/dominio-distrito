@@ -21,6 +21,8 @@ export interface ActiveDisaster {
   isRubble?: boolean;
   /** Resumo dos danos reais causados (ex.: "2 casas e 3 trechos de rua destruídos"). */
   destroyedSummary?: string;
+  /** Timestamp (ms) em que os destroços/cratera são limpos automaticamente. */
+  rubbleExpiresAt?: number;
   /** Coordenadas de solo afetadas por cratera/escombros (bloqueiam construção até limpeza). */
   affectedCoords?: Array<{ x: number; y: number }>;
 }

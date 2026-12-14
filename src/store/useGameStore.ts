@@ -544,6 +544,7 @@ interface GameState {
   placeRoadPath: (coords: Array<{ x: number; y: number }>, defId?: string) => number;
   moveBuildingTo: (x: number, y: number) => boolean;
   rotateBuilding: (uid: string, delta: -1 | 1) => boolean;
+  renameBuilding: (uid: string, customName: string) => void;
   upgradeBuilding: (uid: string) => boolean;
   tickUpgrades: () => void;
   demolishAt: (x: number, y: number) => boolean;
@@ -1630,6 +1631,14 @@ export const useGameStore = create<GameState>((set, get) => {
       }
       const occupiedWater = tile.terrain === 'water' && Boolean(tile.buildingUid);
       if (!occupiedWater && !isTileInUnlockedSector(x, y, state.mapSize, state.unlockedSectorIds)) return;
+      if (!tile.buildingUid && state.toolMode === 'select') {
+        set({
+          selectedLockedSectorId: null,
+          selectedTile: null,
+          selectedDistrictId: null,
+        });
+        return;
+      }
       set({
         selectedLockedSectorId: null,
         selectedTile: { x, y },
@@ -3238,6 +3247,19 @@ export const useGameStore = create<GameState>((set, get) => {
         };
       };
 
+      // 0. Limpa automaticamente destroços/crateras após 12s para não ficarem parados no mapa
+      const hasExpiredRubble = state.activeDisasters.some(
+        (d) => d.rubbleExpiresAt && now >= d.rubbleExpiresAt
+      );
+      if (hasExpiredRubble) {
+        set({
+          activeDisasters: state.activeDisasters.filter(
+            (d) => !d.rubbleExpiresAt || now < d.rubbleExpiresAt
+          ),
+        });
+        return;
+      }
+
       // 1. Executa meteoros cuja contagem regressiva chegou a zero
       const duePending = state.pendingDisasters.filter((p) => now >= p.impactAt);
       if (duePending.length > 0) {
@@ -3276,6 +3298,7 @@ export const useGameStore = create<GameState>((set, get) => {
             y: p.y,
             startedAt: now,
             isRubble: true,
+            rubbleExpiresAt: now + 12_000,
             destroyedSummary: res.destroyedSummary,
             affectedCoords: impactCoords,
           };
@@ -3378,6 +3401,7 @@ export const useGameStore = create<GameState>((set, get) => {
             ...d,
             title: 'Escombros de Incêndio',
             isRubble: true,
+            rubbleExpiresAt: now + 12_000,
             burnDeadlineAt: undefined,
             burnDurationMs: undefined,
             destroyedSummary: summary,
@@ -3406,8 +3430,8 @@ export const useGameStore = create<GameState>((set, get) => {
         return;
       }
 
-      // 3. Ciclo natural de clima (Sol -> Nublado -> Chuva -> Sol) com boletim ao vivo
-      if (now - state.lastWeatherChangeAt >= 68_000) {
+      // 3. Ciclo natural de clima (Sol -> Nublado -> Chuva -> Sol) com ritmo calmo
+      if (now - state.lastWeatherChangeAt >= 210_000) {
         const order: WeatherType[] = ['sunny', 'partly_cloudy', 'rain', 'partly_cloudy'];
         const curIdx = order.indexOf(state.weather);
         const nextWeather = order[(curIdx + 1) % order.length];
@@ -3425,7 +3449,7 @@ export const useGameStore = create<GameState>((set, get) => {
       if (
         state.disastersEnabled &&
         buildingCount >= 4 &&
-        now - state.lastNaturalEventAt >= 60_000 &&
+        now - state.lastNaturalEventAt >= 240_000 &&
         state.activeDisasters.length < 2 &&
         state.pendingDisasters.length === 0
       ) {
@@ -3440,7 +3464,7 @@ export const useGameStore = create<GameState>((set, get) => {
 
       // 5. Notícias ambientais periódicas para manter o Distrito News vivo
       if (
-        now - state.lastAmbientNewsAt >= 26_000 &&
+        now - state.lastAmbientNewsAt >= 180_000 &&
         state.activeDisasters.length === 0 &&
         state.pendingDisasters.length === 0
       ) {
@@ -4248,6 +4272,22 @@ export const useGameStore = create<GameState>((set, get) => {
       }
       void get().saveGame(true);
       return true;
+    },
+
+    renameBuilding: (uid, customName) => {
+      const state = get();
+      const b = state.buildings[uid];
+      if (!b) return;
+      const trimmed = customName.trim().slice(0, 36);
+      set({
+        buildings: {
+          ...state.buildings,
+          [uid]: {
+            ...b,
+            customName: trimmed || undefined,
+          },
+        },
+      });
     },
 
     rotateBuilding: (uid, delta) => {

@@ -15,7 +15,7 @@ export const DistritoNewsTicker: React.FC = () => {
     headId: '',
     step: 0,
   });
-  const [minimized, setMinimized] = useState(false);
+  const [minimized, setMinimized] = useState(true);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const latestHeadlines = newsFeed.slice(0, 6);
@@ -32,7 +32,7 @@ export const DistritoNewsTicker: React.FC = () => {
             ? (prev.step + 1) % latestHeadlines.length
             : 1 % latestHeadlines.length,
       }));
-    }, 5500);
+    }, 10000);
     return () => window.clearInterval(timer);
   }, [latestHeadlines.length, latestId, minimized]);
 
@@ -66,7 +66,7 @@ export const DistritoNewsTicker: React.FC = () => {
     ? `☄️ ALERTA: Meteoro em rota de colisão com ${incomingMeteor.districtName} (${incomingMeteor.targetLabel}) — impacto em ${meteorSecondsLeft}s!`
     : current.headline;
 
-  if (minimized) {
+  if (minimized && !hasEmergency) {
     return (
       <div
         className={`fixed left-1/2 -translate-x-1/2 z-20 pointer-events-auto ${showBuildMenu ? 'hidden md:flex' : 'flex'}`}

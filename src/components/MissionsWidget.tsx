@@ -33,9 +33,7 @@ export const MissionsWidget: React.FC = () => {
   const claimedMissionIds = useGameStore((s) => s.claimedMissionIds);
   const claimMissionReward = useGameStore((s) => s.claimMissionReward);
 
-  const [collapsed, setCollapsed] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth < 768 : false
-  );
+  const [collapsed, setCollapsed] = useState<boolean>(true);
   const [activeTab, setActiveTab] = useState<LeftTab>(null);
 
   useEffect(() => {

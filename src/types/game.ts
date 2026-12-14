@@ -421,6 +421,7 @@ export interface BuildingDefinition {
 export interface PlacedBuilding {
   uid: string;
   defId: string;
+  customName?: string;
   x: number;
   y: number;
   rotation: BuildingRotation;

@@ -5,6 +5,7 @@ import {
   Clock,
   MapPin,
   Move,
+  Pencil,
   RotateCcw,
   RotateCw,
   Shield,
@@ -63,6 +64,9 @@ export const PropertyPanel: React.FC = () => {
   const demolishAt = useGameStore((s) => s.demolishAt);
   const startMovingBuilding = useGameStore((s) => s.startMovingBuilding);
   const rotateBuilding = useGameStore((s) => s.rotateBuilding);
+  const renameBuilding = useGameStore((s) => s.renameBuilding);
+  const [editingName, setEditingName] = useState(false);
+  const [draftName, setDraftName] = useState('');
   const upgradeBuilding = useGameStore((s) => s.upgradeBuilding);
   const cancelBuildingWork = useGameStore((s) => s.cancelBuildingWork);
 
@@ -153,7 +157,7 @@ export const PropertyPanel: React.FC = () => {
               : 'Distrito & Terreno'}
           </div>
           <h2 className="text-sm font-bold text-white truncate">
-            {building && def ? def.name : district?.name ?? 'Terreno'}
+            {building && def ? (building.customName || def.name) : district?.name ?? 'Terreno'}
           </h2>
           {tile && (
             <div className="text-[11px] text-slate-400 flex items-center gap-1 mt-0.5">
@@ -175,6 +179,78 @@ export const PropertyPanel: React.FC = () => {
           <X className="w-4 h-4" />
         </button>
       </div>
+
+      {/* Ações rápidas no topo: Mover, Renomear, Girar e Demolir com 1 toque */}
+      {building && def && !def.isRoad && (
+        <div className="mt-2.5 space-y-2">
+          <div className="grid grid-cols-4 gap-1.5">
+            <button
+              type="button"
+              onClick={() => startMovingBuilding(building.uid)}
+              className="py-1.5 px-1 rounded-xl bg-sky-600/90 hover:bg-sky-500 text-white text-[11px] font-bold flex items-center justify-center gap-1 transition cursor-pointer"
+              title="Mover construção"
+            >
+              <Move className="w-3.5 h-3.5 shrink-0" />
+              <span>Mover</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDraftName(building.customName || def.name);
+                setEditingName((v) => !v);
+              }}
+              className="py-1.5 px-1 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-[11px] font-bold flex items-center justify-center gap-1 transition cursor-pointer"
+              title="Trocar nome"
+            >
+              <Pencil className="w-3.5 h-3.5 shrink-0" />
+              <span>Nome</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => rotateBuilding(building.uid, 1)}
+              className="py-1.5 px-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-[11px] font-bold flex items-center justify-center gap-1 transition cursor-pointer"
+              title="Girar construção"
+            >
+              <span>Girar</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => demolishAt(building.x, building.y)}
+              className="py-1.5 px-1 rounded-xl bg-rose-600/80 hover:bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center gap-1 transition cursor-pointer"
+              title="Demolir construção"
+            >
+              <span>Apagar</span>
+            </button>
+          </div>
+
+          {editingName && (
+            <form
+              className="flex items-center gap-1.5"
+              onSubmit={(e) => {
+                e.preventDefault();
+                renameBuilding(building.uid, draftName);
+                setEditingName(false);
+              }}
+            >
+              <input
+                type="text"
+                value={draftName}
+                maxLength={36}
+                onChange={(e) => setDraftName(e.target.value)}
+                placeholder="Novo nome da casa..."
+                className="flex-1 min-w-0 rounded-lg bg-slate-900 border border-amber-400/40 px-2.5 py-1 text-xs text-white focus:outline-none focus:border-amber-300"
+                autoFocus
+              />
+              <button
+                type="submit"
+                className="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black cursor-pointer"
+              >
+                Salvar
+              </button>
+            </form>
+          )}
+        </div>
+      )}
 
       {/* Detalhes da Construção */}
       {building && def && (
