@@ -95,14 +95,14 @@ export default function Portal(){
  if(phase==='game'||phase==='loading')return <>{Game && <Game onReady={ready} onError={mapError} onExit={()=>void exit()}/>}
  {phase==='loading' && <div className="dd"><Loading progress={progress} city/></div>}
  {error && <button className="dd-game-error" onClick={()=>setError('')}>{error} ×</button>}</>;
- const cities=phase==='central'?listCities():[];
+ const cities=(phase==='central'||phase==='login')?listCities():[];
  const soloCities=cities.filter(city=>city.territory!==MULTIPLAYER_SESSION_TERRITORY);
  const multiplayerCity=cities.find(city=>city.territory===MULTIPLAYER_SESSION_TERRITORY);
  const accountLevel=phase==='central'?loadGlobalAccountProgression().accountLevel:1;
  const totalNotices=phase==='central'?noticeCount(soloCities):0;
  const navPage=page==='Criar cidade'?'Novo jogo':page;
  return <div className={'dd'+(!motion?' still':'')}>
- {phase==='boot'?<Boot done={bootDone}/>:phase==='login'?<Login motion={motion} onChangeMotion={v=>{localStorage.setItem('dd:motion',v?'on':'off');setMotion(v);}} enter={()=>{go('Início');setPhase('central');}}/>:
+ {phase==='boot'?<Boot done={bootDone}/>:phase==='login'?<Login lastCity={soloCities[0]} resumeCity={id=>void launch(id)} motion={motion} onChangeMotion={v=>{localStorage.setItem('dd:motion',v?'on':'off');setMotion(v);}} enter={()=>{go('Início');setPhase('central');}}/>:
  <div className={'dd-shell'+(collapsed?' compact':'')+(drawer?' drawer-open':'')}>
  {drawer&&<button className="dd-scrim" aria-label="Fechar navegação" onClick={()=>showDrawer(false)}/>}
  <aside className="dd-side"><div className="dd-sidebrand"><img src={image('marca')} alt="Domínio dos Distritos"/><button aria-label="Fechar navegação" className="dd-mobile" onClick={()=>showDrawer(false)}><X/></button></div>

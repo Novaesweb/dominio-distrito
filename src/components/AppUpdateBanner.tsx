@@ -18,13 +18,18 @@ export const AppUpdateBanner: React.FC = () => {
         setUpdateInfo(info);
       }
     };
-    // Verifica na abertura do app e novamente a cada 30 minutos
+    // Verifica na abertura, ao voltar para o app (Android/aba) e a cada 30 minutos
     void run();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void run();
+    };
+    document.addEventListener('visibilitychange', onVisible);
     const timer = window.setInterval(() => {
       void run();
     }, 30 * 60 * 1000);
     return () => {
       active = false;
+      document.removeEventListener('visibilitychange', onVisible);
       window.clearInterval(timer);
     };
   }, []);

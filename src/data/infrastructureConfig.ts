@@ -17,13 +17,13 @@ export const INFRA_CONFIG = {
   /** Mínimo de trechos conectados para uma rua contar como malha viária ativa (evita 1 tile isolado) */
   minConnectedRoadTiles: 2,
   /** Distância máxima automática de uma construção até rede elétrica ativa */
-  powerAutoConnectDist: 3,
+  powerAutoConnectDist: 6,
   /** Distância ampliada ao redor de torres de transmissão / subestações */
-  powerSubstationConnectDist: 5,
+  powerSubstationConnectDist: 8,
   /** Distância máxima automática de uma construção até tubulação azul de água ativa */
-  waterAutoConnectDist: 2,
+  waterAutoConnectDist: 6,
   /** Distância máxima automática de uma construção até tubulação roxa de esgoto ativa */
-  sewageAutoConnectDist: 2,
+  sewageAutoConnectDist: 6,
   /** Distância máxima automática até fibra óptica subterrânea ativa */
   fiberAutoConnectDist: 2,
   /** Raio regional de uma antena de internet */
@@ -61,6 +61,7 @@ export function getBuildingResourceProfile(
 ): BuildingResourceProfile {
   const safeLvl = Math.max(1, level);
   const lvlScale = 1 + (safeLvl - 1) * 0.35;
+  const infraLvlScale = 1 + (safeLvl - 1) * 0.85;
   const { w, h } = getBuildingFootprint(def);
   const area = w * h;
 
@@ -79,35 +80,35 @@ export function getBuildingResourceProfile(
 
   switch (def.id) {
     case 'infra_power':
-      powerCapacity = Math.round(160 * lvlScale);
+      powerCapacity = Math.round(160 * infraLvlScale);
       break;
     case 'infra_solar':
-      powerCapacity = Math.round(210 * lvlScale);
+      powerCapacity = Math.round(210 * infraLvlScale);
       break;
     case 'infra_wind':
-      powerCapacity = Math.round(95 * lvlScale);
+      powerCapacity = Math.round(95 * infraLvlScale);
       break;
     case 'infra_substation':
-      powerCapacity = Math.round(320 * lvlScale);
+      powerCapacity = Math.round(320 * infraLvlScale);
       break;
     case 'infra_water':
-      waterCapacity = Math.round(220 * lvlScale);
+      waterCapacity = Math.round(220 * infraLvlScale);
       break;
     case 'infra_sanitation':
-      sewageCapacity = Math.round(220 * lvlScale);
+      sewageCapacity = Math.round(220 * infraLvlScale);
       break;
     case 'infra_waste_company':
-      wasteCapacity = Math.round(220 * lvlScale);
+      wasteCapacity = Math.round(220 * infraLvlScale);
       break;
     case 'infra_recycling':
-      wasteCapacity = Math.round(180 * lvlScale);
+      wasteCapacity = Math.round(180 * infraLvlScale);
       break;
     case 'infra_ecoponto':
-      wasteCapacity = Math.round(75 * lvlScale);
+      wasteCapacity = Math.round(75 * infraLvlScale);
       break;
     case 'infra_landfill':
-      wasteCapacity = Math.round(280 * lvlScale);
-      sewageCapacity = Math.round(60 * lvlScale);
+      wasteCapacity = Math.round(280 * infraLvlScale);
+      sewageCapacity = Math.round(60 * infraLvlScale);
       break;
     case 'ind_tech_park':
       internetCapacity = Math.round(90 * lvlScale);

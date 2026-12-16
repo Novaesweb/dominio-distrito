@@ -5,22 +5,23 @@ import {
   BarChart3,
   Building2,
   CalendarDays,
-  Cloud,
   Gamepad2,
   HardDrive,
+  HelpCircle,
+  LayoutGrid,
   Maximize,
   Plane,
+  Play,
   Settings,
-  Sparkles,
   Trophy,
-  UserRound,
   Users,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react';
 import { image } from './catalog';
-import { version } from '../../package.json';
+import { APP_VERSION } from '../data/appVersion';
+import type { CitySummary } from '../engine/saveSystem';
 import {
   getAudioSettings,
   playSound,
@@ -36,82 +37,38 @@ import {
 import { titleAmbience } from './titleAmbience';
 import './welcome.css';
 
-interface FeatureHighlight {
-  id: string;
-  title: string;
-  summary: string;
-  details: string;
-  bullets: string[];
-  Icon: typeof Building2;
-}
-
-const FEATURE_HIGHLIGHTS: FeatureHighlight[] = [
+const ABOUT_HIGHLIGHTS = [
   {
     id: 'build',
     title: 'Construa e expanda',
-    summary: 'Transforme um pequeno território em uma metrópole extraordinária.',
-    details:
-      'Comece com 4 setores liberados na Ilha Central (240×240 terrenos) e expanda sua cidade entre montanhas, praias, rios e avenidas.',
-    bullets: [
-      'Mais de 100 construções residenciais, comerciais, industriais e monumentais',
-      'Ruas inteligentes com energia, água, esgoto e internet integrados',
-      'Modo Construção Livre ou desafio completo em Sobrevivência',
-    ],
+    summary: 'Erga bairros, avenidas, praias e monumentos na Ilha Central (240×240 lotes).',
     Icon: Building2,
   },
   {
     id: 'economy',
     title: 'Gerencie sua economia',
-    summary: 'Administre empresas, empregos, receitas e despesas.',
-    details:
-      'Equilibre impostos por setor, orçamento das secretarias municipais, empregos e manutenção urbana no Livro Financeiro.',
-    bullets: [
-      'Arrecadação real baseada em moradores, comércios e indústrias ativas',
-      'Prefeitura com Secretarias de Saúde, Educação, Segurança e Infraestrutura',
-      'Relatórios de saldo diário, empréstimos e valorização imobiliária',
-    ],
+    summary: 'Equilibre impostos, secretarias municipais, empregos e orçamento público.',
     Icon: BarChart3,
   },
   {
     id: 'population',
     title: 'Cuide da população',
-    summary: 'Desenvolva uma cidade feliz, segura e sustentável.',
-    details:
-      'Acompanhe a satisfação, saúde, educação e segurança dos habitantes enquanto carros, ônibus e pedestres dão vida aos bairros.',
-    bullets: [
-      'Cobertura real de hospitais, escolas, polícia, bombeiros e parques',
-      'Ciclo automático de dia, pôr do sol, noite e clima dinâmico',
-      'Camadas inteligentes de visualização para diagnosticar cada bairro',
-    ],
+    summary: 'Garanta energia, água, esgoto, saúde, educação e lazer para uma cidade feliz.',
     Icon: Users,
   },
   {
     id: 'missions',
-    title: 'Cumpra missões',
-    summary: 'Complete objetivos e conquiste recompensas.',
-    details:
-      'Evolua sua cidade de Vilarejo até Megametrópole desbloqueando novos níveis, marcos populacionais e recompensas diárias.',
-    bullets: [
-      'Missões municipais conectadas ao crescimento real da sua cidade',
-      'Conquistas permanentes e bônus de recompensa diária do prefeito',
-      'Coleção Dominium com marcos exclusivos e construções modulares',
-    ],
+    title: 'Cumpra missões e conquistas',
+    summary: 'Evolua sua cidade por eras e resgate recompensas diárias e marcos exclusivos.',
     Icon: Trophy,
   },
   {
     id: 'events',
-    title: 'Participe de eventos',
-    summary: 'Descubra desafios e oportunidades especiais.',
-    details:
-      'Acompanhe o Distrito News em tempo real, enfrente tempestades, incêndios e emergências e tome decisões estratégicas como prefeito.',
-    bullets: [
-      'Jornal dinâmico gerado a partir dos acontecimentos reais da cidade',
-      'Eventos urbanos e climáticos que testam sua infraestrutura',
-      'Multiplayer experimental para construir junto em salas compartilhadas',
-    ],
+    title: 'Distrito News e eventos',
+    summary: 'Enfrente desafios climáticos e emergências reais noticiadas em tempo real.',
     Icon: CalendarDays,
   },
-];
+] as const;
 
 const SKYLINE_LIGHTS = [
   { left: '16%', top: '44%', delay: '0s' },
@@ -137,7 +94,7 @@ export function Loading({ progress, city = false }: { progress: number; city?: b
           <b>{progress}%</b>
         </div>
         <progress max="100" value={progress} aria-label="Carregamento" />
-        <small>Versão {version} · Domínio dos Distritos</small>
+        <small>v{APP_VERSION} · Domínio dos Distritos</small>
       </div>
     </div>
   );
@@ -194,14 +151,16 @@ export function Boot({ done }: { done: () => void }) {
 
 interface LoginProps {
   enter: () => void;
+  lastCity?: CitySummary;
+  resumeCity?: (id: string) => void;
   motion?: boolean;
   onChangeMotion?: (enabled: boolean) => void;
 }
 
-export function Login({ enter, motion = true, onChangeMotion }: LoginProps) {
+export function Login({ enter, lastCity, resumeCity, motion = true, onChangeMotion }: LoginProps) {
   const [entering, setEntering] = useState(false);
   const [accountNotice, setAccountNotice] = useState<string | null>(null);
-  const [activeFeature, setActiveFeature] = useState<FeatureHighlight | null>(null);
+  const [showAbout, setShowAbout] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [audio, setAudio] = useState<AudioSettings>(() => getAudioSettings());
   const [gfx, setGfx] = useState<GraphicsSettings>(() => getGraphicsSettings());
@@ -218,7 +177,7 @@ export function Login({ enter, motion = true, onChangeMotion }: LoginProps) {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setShowSettings(false);
-        setActiveFeature(null);
+        setShowAbout(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -231,20 +190,27 @@ export function Login({ enter, motion = true, onChangeMotion }: LoginProps) {
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!motion || !bgRef.current || e.pointerType === 'touch') return;
-    const nx = (e.clientX / window.innerWidth - 0.5) * -14;
-    const ny = (e.clientY / window.innerHeight - 0.5) * -10;
+    const nx = (e.clientX / window.innerWidth - 0.5) * -12;
+    const ny = (e.clientY / window.innerHeight - 0.5) * -8;
     bgRef.current.style.setProperty('--px', `${nx.toFixed(1)}px`);
     bgRef.current.style.setProperty('--py', `${ny.toFixed(1)}px`);
   };
 
-  const handlePlayNow = () => {
+  const runWithTransition = (action: () => void) => {
     if (entering) return;
     playSound('click');
     titleAmbience.stop();
     setEntering(true);
-    window.setTimeout(() => {
-      enter();
-    }, 210);
+    window.setTimeout(action, 200);
+  };
+
+  const handleEnterCentral = () => runWithTransition(enter);
+  const handleContinueCity = () => {
+    if (lastCity && resumeCity) {
+      runWithTransition(() => resumeCity(lastCity.id));
+    } else {
+      handleEnterCentral();
+    }
   };
 
   const updateAudio = (patch: Partial<AudioSettings>) => {
@@ -273,7 +239,7 @@ export function Login({ enter, motion = true, onChangeMotion }: LoginProps) {
       onPointerDown={handleFirstInteraction}
       onPointerMove={handlePointerMove}
     >
-      {/* Cenário cinematográfico em camadas leves */}
+      {/* Cenário cinematográfico em tela cheia */}
       <div ref={bgRef} className="dd-welcome-bg" aria-hidden="true" />
       <div className="dd-welcome-vignette" aria-hidden="true" />
       {motion && (
@@ -291,16 +257,29 @@ export function Login({ enter, motion = true, onChangeMotion }: LoginProps) {
           </div>
           <div className="dd-welcome-plane" aria-hidden="true">
             <span className="dd-welcome-contrail" />
-            <Plane size={15} color="#fff1d6" />
+            <Plane size={14} color="#fff1d6" />
           </div>
         </>
       )}
 
-      {/* Topo: Configurações Rápidas */}
+      {/* Topo limpo: Sobre o Jogo (?) + Configurações */}
       <header className="dd-welcome-top">
         <button
           type="button"
-          className="dd-welcome-gear"
+          className="dd-welcome-icon-btn"
+          aria-label="Sobre o jogo"
+          title="Sobre o jogo"
+          onClick={() => {
+            playSound('click');
+            setShowAbout(true);
+          }}
+        >
+          <HelpCircle size={18} />
+          <span>Sobre</span>
+        </button>
+        <button
+          type="button"
+          className="dd-welcome-icon-btn"
           aria-label="Configurações rápidas"
           title="Configurações rápidas"
           data-testid="btn-welcome-settings"
@@ -309,11 +288,12 @@ export function Login({ enter, motion = true, onChangeMotion }: LoginProps) {
             setShowSettings(true);
           }}
         >
-          <Settings size={20} />
+          <Settings size={18} />
+          <span>Configurações</span>
         </button>
       </header>
 
-      {/* Conteúdo Central: Logo à esquerda + Painel Bem-vindo à Ilha à direita */}
+      {/* Centro espaçoso: Logo à esquerda + Painel compacto à direita */}
       <main className="dd-welcome-main">
         <div className="dd-welcome-brand">
           <div className="dd-welcome-logo-wrap">
@@ -324,43 +304,48 @@ export function Login({ enter, motion = true, onChangeMotion }: LoginProps) {
         </div>
 
         <section className="dd-welcome-card" aria-labelledby="dd-welcome-title">
-          <div className="dd-welcome-card-icon" aria-hidden="true">
-            <UserRound size={22} />
-          </div>
           <h1 id="dd-welcome-title">Bem-vindo à Ilha</h1>
           <p className="dd-welcome-desc">
-            Construa cidades extraordinárias, transforme pequenos vilarejos em grandes metrópoles e desenvolva seu próprio império.
+            Construa bairros vivos entre a serra e o mar e transforme seu distrito em uma grande metrópole.
           </p>
-          <div className="dd-welcome-save-note">
-            <HardDrive size={13} aria-hidden="true" />
-            <span>Salvamento local automático neste dispositivo</span>
-          </div>
 
-          <button
-            type="button"
-            className="dd-welcome-play"
-            onClick={handlePlayNow}
-            data-testid="btn-play-guest"
-          >
-            <Gamepad2 size={21} aria-hidden="true" />
-            <span>Jogar Agora</span>
-            <ArrowRight size={18} aria-hidden="true" />
-          </button>
-
-          <button
-            type="button"
-            className="dd-welcome-account-btn"
-            onClick={() => {
-              playSound('click');
-              setAccountNotice(
-                'O acesso por conta online e sincronização em nuvem estão planejados para uma atualização futura. Por enquanto, clique em Jogar Agora — suas cidades são salvas automaticamente neste dispositivo e você pode exportar backups na Central.'
-              );
-            }}
-          >
-            <Cloud size={16} aria-hidden="true" />
-            <span>Entrar na conta</span>
-            <span className="dd-welcome-soon-pill">Em breve</span>
-          </button>
+          {lastCity && resumeCity ? (
+            <>
+              <button
+                type="button"
+                className="dd-welcome-play"
+                onClick={handleContinueCity}
+                data-testid="btn-continue-last-city"
+              >
+                <Play size={19} aria-hidden="true" />
+                <span style={{ textAlign: 'left', lineHeight: 1.15 }}>
+                  Continuar Cidade
+                  <span className="dd-welcome-play-sub">{lastCity.name}</span>
+                </span>
+                <ArrowRight size={17} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="dd-welcome-secondary-btn"
+                onClick={handleEnterCentral}
+                data-testid="btn-play-guest"
+              >
+                <LayoutGrid size={16} aria-hidden="true" />
+                <span>Central do Jogador</span>
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="dd-welcome-play"
+              onClick={handleEnterCentral}
+              data-testid="btn-play-guest"
+            >
+              <Gamepad2 size={20} aria-hidden="true" />
+              <span>Jogar Agora</span>
+              <ArrowRight size={18} aria-hidden="true" />
+            </button>
+          )}
 
           <div className="dd-welcome-account-links">
             <button
@@ -368,23 +353,21 @@ export function Login({ enter, motion = true, onChangeMotion }: LoginProps) {
               onClick={() => {
                 playSound('click');
                 setAccountNotice(
-                  'Criação de conta online ainda em desenvolvimento. Você já pode jogar livremente sem cadastro clicando em Jogar Agora.'
+                  'Contas online e nuvem chegarão em uma etapa futura. Suas cidades já ficam salvas localmente neste dispositivo.'
                 );
               }}
             >
-              Criar conta
+              Entrar na conta (em breve)
             </button>
-            <span aria-hidden="true">|</span>
+            <span aria-hidden="true">•</span>
             <button
               type="button"
               onClick={() => {
                 playSound('click');
-                setAccountNotice(
-                  'A recuperação de acesso será ativada junto com o sistema de contas online. Suas cidades locais continuam disponíveis em Minha Cidade.'
-                );
+                setShowAbout(true);
               }}
             >
-              Recuperar acesso
+              Novidades
             </button>
           </div>
 
@@ -404,75 +387,62 @@ export function Login({ enter, motion = true, onChangeMotion }: LoginProps) {
         </section>
       </main>
 
-      {/* Rodapé: 5 Cartões Compactos de Funcionalidades */}
-      <footer className="dd-welcome-features-wrap">
-        <div className="dd-welcome-features" role="list" aria-label="Destaques do jogo">
-          {FEATURE_HIGHLIGHTS.map((feat) => {
-            const Icon = feat.Icon;
-            return (
-              <button
-                key={feat.id}
-                type="button"
-                role="listitem"
-                className="dd-welcome-feat"
-                onClick={() => {
-                  playSound('click');
-                  setActiveFeature(feat);
-                }}
-              >
-                <span className="dd-welcome-feat-icon" aria-hidden="true">
-                  <Icon size={18} />
-                </span>
-                <strong>{feat.title}</strong>
-                <span>{feat.summary}</span>
-              </button>
-            );
-          })}
-        </div>
+      {/* Rodapé minimalista — sem estufar a paisagem */}
+      <footer className="dd-welcome-footer">
+        <span className="dd-welcome-footer-pill">
+          <HardDrive size={12} aria-hidden="true" />
+          Salvamento local automático
+        </span>
+        <span className="dd-welcome-footer-pill">v{APP_VERSION}</span>
       </footer>
 
-      {/* Modal de Detalhes de Funcionalidade */}
-      {activeFeature && (
+      {/* Modal: Sobre o Jogo (sob demanda) */}
+      {showAbout && (
         <div
           className="dd-welcome-modal-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-labelledby="dd-feat-modal-title"
-          onClick={() => setActiveFeature(null)}
+          aria-labelledby="dd-about-title"
+          onClick={() => setShowAbout(false)}
         >
           <div className="dd-welcome-modal" onClick={(e) => e.stopPropagation()}>
             <div className="dd-welcome-modal-head">
-              <h2 id="dd-feat-modal-title">
-                <activeFeature.Icon size={18} />
-                <span>{activeFeature.title}</span>
+              <h2 id="dd-about-title">
+                <HelpCircle size={18} />
+                <span>Sobre o Domínio dos Distritos</span>
               </h2>
               <button
                 type="button"
                 className="dd-welcome-modal-close"
                 aria-label="Fechar"
-                onClick={() => setActiveFeature(null)}
+                onClick={() => setShowAbout(false)}
               >
                 <X size={16} />
               </button>
             </div>
-            <p style={{ fontSize: 13.5, color: '#cbd5e1', marginBottom: 14 }}>
-              {activeFeature.details}
-            </p>
-            <ul style={{ margin: '0 0 18px', paddingLeft: 18, display: 'grid', gap: 8, fontSize: 12.5, color: '#e2e8f0' }}>
-              {activeFeature.bullets.map((b) => (
-                <li key={b}>{b}</li>
+            <div className="dd-about-list">
+              {ABOUT_HIGHLIGHTS.map(({ id, title, summary, Icon }) => (
+                <div key={id} className="dd-about-item">
+                  <span className="dd-about-icon" aria-hidden="true">
+                    <Icon size={17} />
+                  </span>
+                  <div>
+                    <strong>{title}</strong>
+                    <p>{summary}</p>
+                  </div>
+                </div>
               ))}
-            </ul>
-            <button type="button" className="dd-welcome-play" onClick={handlePlayNow}>
-              <Sparkles size={17} />
-              <span>Entrar e Jogar</span>
+            </div>
+            <button type="button" className="dd-welcome-play" onClick={handleEnterCentral}>
+              <Gamepad2 size={18} />
+              <span>Entrar na Central</span>
               <ArrowRight size={17} />
             </button>
           </div>
         </div>
       )}
 
-      {/* Modal de Configurações Rápidas */}
+      {/* Modal: Configurações Rápidas */}
       {showSettings && (
         <div
           className="dd-welcome-modal-backdrop"
@@ -588,11 +558,6 @@ export function Login({ enter, motion = true, onChangeMotion }: LoginProps) {
                 </button>
               </div>
 
-              <div className="dd-setting" style={{ padding: '4px 0', borderBottom: 0 }}>
-                <span>Idioma</span>
-                <strong style={{ fontSize: 12.5, color: '#e2e8f0' }}>Português (Brasil)</strong>
-              </div>
-
               {fsNote && (
                 <p role="status" style={{ fontSize: 11.5, color: '#fca5a5' }}>
                   {fsNote}
@@ -600,7 +565,7 @@ export function Login({ enter, motion = true, onChangeMotion }: LoginProps) {
               )}
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 }}>
-                <small style={{ color: '#94a3b8' }}>v{version}</small>
+                <small style={{ color: '#94a3b8' }}>v{APP_VERSION}</small>
                 <button
                   type="button"
                   className="dd-btn gold"

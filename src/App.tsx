@@ -52,6 +52,9 @@ const DailyRewardModal = lazy(() =>
 const InGameStoreModal = lazy(() =>
   import('./components/InGameStoreModal').then((m) => ({ default: m.InGameStoreModal }))
 );
+const InfraXRayPanel = lazy(() =>
+  import('./components/InfraXRayPanel').then((m) => ({ default: m.InfraXRayPanel }))
+);
 
 import { useGameStore } from './store/useGameStore';
 
@@ -281,6 +284,7 @@ export function App({ onReady, onError, onExit }: { onReady: () => void; onError
         {showNewspaperModal && <CityNewspaperModal />}
         <DailyRewardModal />
         <InGameStoreModal />
+        <InfraXRayPanel />
       </Suspense>
 
       {/* Botão flutuante discreto para restaurar interface no Modo Cinematográfico */}

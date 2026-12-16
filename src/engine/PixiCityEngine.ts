@@ -955,23 +955,26 @@ export class PixiCityEngine {
     cm.reset();
 
     if (isNight) {
-      cm.contrast(0.08, true);
-      cm.saturate(0.06, true);
-      cm.brightness(0.95, true);
+      cm.contrast(0.14, true);
+      cm.saturate(0.12, true);
+      cm.brightness(0.94, true);
     } else if (typeof timeOfDayMinutes === 'number') {
       const m = ((timeOfDayMinutes % 1440) + 1440) % 1440;
       if (m >= 330 && m < 450) {
-        // Amanhecer suave e quente
-        cm.saturate(0.09, true);
-        cm.brightness(1.02, true);
+        // Amanhecer cinematográfico quente
+        cm.saturate(0.18, true);
+        cm.contrast(0.06, true);
+        cm.brightness(1.04, true);
       } else if (m >= 990 && m < 1140) {
         // Hora dourada / pôr do sol cinematográfico
-        cm.saturate(0.14, true);
-        cm.contrast(0.06, true);
+        cm.saturate(0.22, true);
+        cm.contrast(0.11, true);
+        cm.brightness(1.02, true);
       } else {
-        // Dia nítido e vibrante
-        cm.saturate(0.05, true);
-        cm.contrast(0.03, true);
+        // Dia nítido, contrastado e vibrante
+        cm.saturate(0.14, true);
+        cm.contrast(0.08, true);
+        cm.brightness(1.03, true);
       }
     }
 
@@ -2015,7 +2018,7 @@ export class PixiCityEngine {
     const sources: Array<{ cx: number; cy: number; gx: number; gy: number; radius: number; color: number; stroke: number }> = [];
     for (const b of Object.values(buildings)) {
       const def = BUILDING_MAP[b.defId];
-      const spec = getServiceCoverageSpec(def);
+      const spec = getServiceCoverageSpec(def, b.level);
       if (!def || !spec) continue;
       const { w, h } = getBuildingFootprint(def);
       const geom = this.getFootprintWorldGeometry(b.x, b.y, w, h);
@@ -2654,32 +2657,40 @@ export class PixiCityEngine {
       const shore = [[-1,0],[1,0],[0,-1],[0,1]].some(([dx,dy]) => tileByCoord(tile.x + dx, tile.y + dy)?.terrain === 'water');
       
       if (tile.terrain === 'sand') {
-        const tint = lerpColor(0xe2d2ab, 0xffffff, n);
+        const tint = lerpColor(0xe8d5a8, 0xfff8e2, n);
         g.poly(pts).fill(sandTex
           ? { texture: sandTex, textureSpace: 'global', color: tint }
-          : { color: lerpColor(0xc9b282, 0xe7d4a6, n) });
+          : { color: lerpColor(0xcfb57e, 0xf2dfb1, n) });
         if (shore) {
-          // Faixa suave de areia molhada junto à linha d'água
+          // Faixa suave de areia molhada + espuma costeira junto à linha d'água
           const wetPts = [
-            cx, cy - HALF_H * 0.92,
-            cx + HALF_W * 0.92, cy,
-            cx, cy + HALF_H * 0.92,
-            cx - HALF_W * 0.92, cy,
+            cx, cy - HALF_H * 0.94,
+            cx + HALF_W * 0.94, cy,
+            cx, cy + HALF_H * 0.94,
+            cx - HALF_W * 0.94, cy,
           ];
-          g.poly(wetPts).fill({ color: 0xa4885a, alpha: 0.24 });
+          g.poly(wetPts).fill({ color: 0x9a7846, alpha: 0.3 });
         }
       } else {
-        // O relevo é sugerido por luz direcional em manchas amplas (macro + meso ruído), sem padrão xadrez.
-        const macro = organicNoise(tile.x * 0.14, tile.y * 0.14);
-        const variation = n * 0.48 + organicNoise(tile.x * 0.43, tile.y * 0.43) * 0.28 + macro * 0.24;
+        // Relevo direcional real (hillshade) + variação orgânica de prado/colina sem padrão xadrez.
+        const nL = tileByCoord(tile.x - 1, tile.y)?.elevationNoise ?? n;
+        const nR = tileByCoord(tile.x + 1, tile.y)?.elevationNoise ?? n;
+        const nU = tileByCoord(tile.x, tile.y - 1)?.elevationNoise ?? n;
+        const nD = tileByCoord(tile.x, tile.y + 1)?.elevationNoise ?? n;
+        const hillShade = Math.max(-0.22, Math.min(0.22, ((nL - nR) + (nU - nD) * 0.8) * 1.45));
+        const macro = organicNoise(tile.x * 0.12, tile.y * 0.12);
+        const variation = Math.max(
+          0,
+          Math.min(1, n * 0.42 + organicNoise(tile.x * 0.39, tile.y * 0.39) * 0.24 + macro * 0.34 + hillShade)
+        );
         const tint = tile.terrain === 'fertile'
-          ? lerpColor(0x9fc288, 0xf3ffec, variation)
-          : lerpColor(0xbfd2ab, 0xffffff, variation);
+          ? lerpColor(0x88b874, 0xf1ffe3, variation)
+          : lerpColor(0x9ec089, 0xf9ffe9, variation);
         g.poly(pts).fill(grassTex
           ? { texture: grassTex, textureSpace: 'global', color: tint }
-          : { color: lerpColor(0x4e6d2a, 0x91b041, variation) });
-        if (!tile.buildingUid && n > 0.67 && rockyGroundTex) {
-          g.poly(pts).fill({ texture: rockyGroundTex, textureSpace: 'global', color: 0xffffff, alpha: Math.min(.55, (n - .67) * 1.8) });
+          : { color: lerpColor(0x426829, 0x95bc47, variation) });
+        if (!tile.buildingUid && n > 0.65 && rockyGroundTex) {
+          g.poly(pts).fill({ texture: rockyGroundTex, textureSpace: 'global', color: 0xf4f0e4, alpha: Math.min(.58, (n - .65) * 1.9) });
         }
         // Transição suave quando a grama encosta em areia da praia
         const nearSand =
@@ -2688,7 +2699,7 @@ export class PixiCityEngine {
           tileByCoord(tile.x, tile.y + 1)?.terrain === 'sand' ||
           tileByCoord(tile.x, tile.y - 1)?.terrain === 'sand';
         if (nearSand) {
-          g.poly(pts).fill({ color: 0xd9c598, alpha: 0.18 });
+          g.poly(pts).fill({ color: 0xe2cc9a, alpha: 0.22 });
         }
       }
 
@@ -2786,22 +2797,22 @@ export class PixiCityEngine {
       const getBathymetricColor = (depth: number, noise: number): number => {
         const d = Math.max(0.4, depth + (noise - 0.5) * 0.45);
         if (isTropicalIsland) {
-          const coastalBlend = Math.min(1, Math.max(0, (d - 0.55) / 4.1));
-          const offshoreBlend = Math.min(1, Math.max(0, (d - 2.5) / 6));
-          const lagoon = lerpColor(0x79e0c8, 0x269db3, coastalBlend);
+          const coastalBlend = Math.min(1, Math.max(0, (d - 0.5) / 3.9));
+          const offshoreBlend = Math.min(1, Math.max(0, (d - 2.3) / 5.8));
+          const lagoon = lerpColor(0x6fead4, 0x1ca0c2, coastalBlend);
           const fade = offshoreBlend * offshoreBlend * (3 - 2 * offshoreBlend);
-          return lerpColor(lagoon, tropicalDeepWater, fade);
+          return lerpColor(lagoon, 0x0b4b72, fade);
         }
         if (d < 1.8) {
-          return lerpColor(0x36c7d9, 0x209bc2, (d - 0.4) / 1.4);
+          return lerpColor(0x46d8e3, 0x1e9ec9, (d - 0.4) / 1.4);
         }
         if (d < 4.2) {
-          return lerpColor(0x209bc2, 0x136796, (d - 1.8) / 2.4);
+          return lerpColor(0x1e9ec9, 0x106596, (d - 1.8) / 2.4);
         }
         if (d < 7.8) {
-          return lerpColor(0x136796, 0x0c456e, (d - 4.2) / 3.6);
+          return lerpColor(0x106596, 0x0a416b, (d - 4.2) / 3.6);
         }
-        return lerpColor(0x0c456e, 0x0a395c, Math.min(1, (d - 7.8) / 3.2));
+        return lerpColor(0x0a416b, 0x073154, Math.min(1, (d - 7.8) / 3.2));
       };
 
       // 4C. Passagem 2 — Superfície de água contínua com gradiente batimétrico suavizado (sem emendas!)
@@ -2844,6 +2855,14 @@ export class PixiCityEngine {
         g.poly(waterPolygon).fill(waterTex
           ? { texture: waterTex, textureSpace: 'global', color: waterCol }
           : { color: waterCol });
+
+        // Espuma costeira suave na transição entre a água rasa e a margem
+        if (smoothDepth < 1.2) {
+          g.ellipse(wc.x, wc.y, HALF_W * 0.62, HALF_H * 0.56).fill({
+            color: 0xe6fbff,
+            alpha: (1.2 - smoothDepth) * 0.22,
+          });
+        }
 
         // Ondulações sutis de correnteza nos rios e mar aberto
         if (isTropicalIsland) {
@@ -9159,7 +9178,7 @@ export class PixiCityEngine {
         g.poly(geom.pts)
           .fill({ color: 0x38bdf8, alpha: 0.2 })
           .stroke({ color: 0x7dd3fc, width: 2.8 });
-        const cov = getServiceCoverageSpec(def);
+        const cov = getServiceCoverageSpec(def, b.level);
         if (cov) {
           g.ellipse(
             geom.centerX,
@@ -9175,6 +9194,16 @@ export class PixiCityEngine {
             cov.radius * HALF_W * 0.55,
             cov.radius * HALF_H * 0.55
           ).stroke({ color: cov.strokeColor, width: 1.1, alpha: 0.3 });
+          if (cov.pollutionRadius && cov.pollutionRadius > 0) {
+            g.ellipse(
+              geom.centerX,
+              geom.centerY,
+              cov.pollutionRadius * HALF_W,
+              cov.pollutionRadius * HALF_H
+            )
+              .fill({ color: 0xef4444, alpha: 0.16 })
+              .stroke({ color: 0xf97316, width: 2.0, alpha: 0.85 });
+          }
         }
         return;
       }
@@ -9705,7 +9734,7 @@ export class PixiCityEngine {
         // Mostra discretamente a cobertura já existente do mesmo grupo para ajudar no espaçamento
         for (const eb of Object.values(this.snapshot.buildings)) {
           const edef = BUILDING_MAP[eb.defId];
-          const ecov = getServiceCoverageSpec(edef);
+          const ecov = getServiceCoverageSpec(edef, eb.level);
           if (!edef || !ecov || ecov.group !== cov.group) continue;
           const ef = getBuildingFootprint(edef);
           const egeom = this.getFootprintWorldGeometry(eb.x, eb.y, ef.w, ef.h);
@@ -9727,6 +9756,17 @@ export class PixiCityEngine {
         )
           .fill({ color: check.ok ? cov.color : fillCol, alpha: 0.14 })
           .stroke({ color: check.ok ? cov.strokeColor : strokeCol, width: 2.2, alpha: 0.78 });
+        // Halo tático de poluição (alerta visual para manter distância de moradias)
+        if (cov.pollutionRadius && cov.pollutionRadius > 0) {
+          g.ellipse(
+            geom.centerX,
+            geom.centerY,
+            cov.pollutionRadius * HALF_W,
+            cov.pollutionRadius * HALF_H
+          )
+            .fill({ color: 0xef4444, alpha: 0.18 })
+            .stroke({ color: 0xf97316, width: 2.0, alpha: 0.85 });
+        }
       }
 
       const buildTex = def?.spritePath ? this.ensureTextureLoaded(def.spritePath) : undefined;

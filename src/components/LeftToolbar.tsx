@@ -78,6 +78,18 @@ export const LeftToolbar: React.FC = () => {
           </div>
           <button
             type="button"
+            data-testid="tool-xray"
+            onClick={() => {
+              setLayersOpen(false);
+              window.dispatchEvent(new CustomEvent('dd:open-xray'));
+            }}
+            className="w-full px-2.5 py-2 rounded-xl flex items-center gap-2 text-left font-bold min-h-[40px] cursor-pointer game-btn-gold text-slate-950"
+          >
+            <Radar className="w-4 h-4 shrink-0" />
+            <span>Raio-X Urbano</span>
+          </button>
+          <button
+            type="button"
             data-testid="tool-coverage"
             onClick={() => toggleCoverageOverlay()}
             className={`w-full px-2.5 py-2 rounded-xl flex items-center gap-2 text-left font-bold min-h-[40px] cursor-pointer ${
