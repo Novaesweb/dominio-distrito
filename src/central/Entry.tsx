@@ -36,6 +36,7 @@ import {
 } from '../engine/graphicsSettings';
 import { titleAmbience } from './titleAmbience';
 import './welcome.css';
+import './coast.css';
 
 const ABOUT_HIGHLIGHTS = [
   {
@@ -82,19 +83,30 @@ const SKYLINE_LIGHTS = [
 ];
 
 export function Loading({ progress, city = false }: { progress: number; city?: boolean }) {
-  const messages = city
-    ? ['Preparando a partida', 'Carregando construções', 'Organizando os territórios', 'Abrindo a cidade']
-    : ['Preparando sua experiência', 'Carregando a paisagem', 'Organizando os territórios', 'Preparando a central do jogador'];
+  const message = city
+    ? progress < 35 ? 'Abrindo o simulador' : progress < 65 ? 'Preparando a cidade' : progress < 95 ? 'Carregando a paisagem' : 'Montando o mapa'
+    : progress < 100 ? 'Carregando a ilha' : 'Abrindo seus arquivos';
+  const [tip,setTip] = useState(0);
+  useEffect(() => {
+    if (!city) return;
+    const timer = setInterval(() => setTip(i => (i+1)%4), 5500);
+    return () => clearInterval(timer);
+  }, [city]);
   return (
-    <div className="dd-loading dd-scene" role="status">
+    <div className="dd-loading dd-scene dd-coast-loading" role="status">
       <div className="dd-loader">
         <img src={image('marca')} alt="Domínio dos Distritos" />
         <div className="dd-loaderline">
-          <span>{messages[Math.min(3, Math.floor(progress / 25))]}</span>
+          <span>{message}</span>
           <b>{progress}%</b>
         </div>
         <progress max="100" value={progress} aria-label="Carregamento" />
-        <small>v{APP_VERSION} · Domínio dos Distritos</small>
+        {city ? <p className="dd-loading-tip">{[
+          'Ligue a casa à rua e às redes. Os moradores chegam aos poucos.',
+          'Selecione uma casa para descobrir qual serviço está faltando.',
+          'Arraste para construir vários trechos de rua de uma vez.',
+          'Use a busca do catálogo para encontrar casas e serviços.'
+        ][tip]}</p> : <small>Domínio dos Distritos · v{APP_VERSION}</small>}
       </div>
     </div>
   );
@@ -108,12 +120,12 @@ export function Boot({ done }: { done: () => void }) {
     let live = true;
     let count = 0;
     let frame = 0;
-    const paths = ['marca', 'cidade', 'vale', 'torres', 'prefeitura', 'supremo'];
+    const paths = ['marca', 'cidade'];
     Promise.all(
       paths.map(async (key) => {
         const img = new Image();
         img.src = image(key);
-        await img.decode();
+        try { await img.decode(); } catch { if (key === 'marca') throw new Error('marca'); }
         if (live) set(Math.round((++count / paths.length) * 100));
       })
     )
@@ -142,6 +154,7 @@ export function Boot({ done }: { done: () => void }) {
         >
           Tentar novamente
         </button>
+        <button className="dd-btn" onClick={done}>Continuar sem a imagem</button>
       </div>
     </div>
   ) : (
@@ -150,6 +163,7 @@ export function Boot({ done }: { done: () => void }) {
 }
 
 interface LoginProps {
+  createCity: () => void;
   enter: () => void;
   lastCity?: CitySummary;
   resumeCity?: (id: string) => void;
@@ -157,9 +171,8 @@ interface LoginProps {
   onChangeMotion?: (enabled: boolean) => void;
 }
 
-export function Login({ enter, lastCity, resumeCity, motion = true, onChangeMotion }: LoginProps) {
+export function Login({ createCity, enter, lastCity, resumeCity, motion = true, onChangeMotion }: LoginProps) {
   const [entering, setEntering] = useState(false);
-  const [accountNotice, setAccountNotice] = useState<string | null>(null);
   const [showAbout, setShowAbout] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [audio, setAudio] = useState<AudioSettings>(() => getAudioSettings());
@@ -201,7 +214,7 @@ export function Login({ enter, lastCity, resumeCity, motion = true, onChangeMoti
     playSound('click');
     titleAmbience.stop();
     setEntering(true);
-    window.setTimeout(action, 200);
+    window.setTimeout(action, motion ? 180 : 0);
   };
 
   const handleEnterCentral = () => runWithTransition(enter);
@@ -263,7 +276,7 @@ export function Login({ enter, lastCity, resumeCity, motion = true, onChangeMoti
       )}
 
       {/* Topo limpo: Sobre o Jogo (?) + Configurações */}
-      <header className="dd-welcome-top">
+      <header inert={showAbout || showSettings} className="dd-welcome-top">
         <button
           type="button"
           className="dd-welcome-icon-btn"
@@ -294,96 +307,37 @@ export function Login({ enter, lastCity, resumeCity, motion = true, onChangeMoti
       </header>
 
       {/* Centro espaçoso: Logo à esquerda + Painel compacto à direita */}
-      <main className="dd-welcome-main">
+      <main inert={showAbout || showSettings} className="dd-welcome-main">
         <div className="dd-welcome-brand">
           <div className="dd-welcome-logo-wrap">
             <img src={image('marca')} alt="Domínio dos Distritos" />
             {motion && <span className="dd-welcome-logo-sheen" aria-hidden="true" />}
           </div>
-          <p className="dd-welcome-tagline">Seu território. Suas regras. Seu império.</p>
+
         </div>
 
         <section className="dd-welcome-card" aria-labelledby="dd-welcome-title">
-          <h1 id="dd-welcome-title">Bem-vindo à Ilha</h1>
-          <p className="dd-welcome-desc">
-            Construa bairros vivos entre a serra e o mar e transforme seu distrito em uma grande metrópole.
-          </p>
-
-          {lastCity && resumeCity ? (
-            <>
-              <button
-                type="button"
-                className="dd-welcome-play"
-                onClick={handleContinueCity}
-                data-testid="btn-continue-last-city"
-              >
-                <Play size={19} aria-hidden="true" />
-                <span style={{ textAlign: 'left', lineHeight: 1.15 }}>
-                  Continuar Cidade
-                  <span className="dd-welcome-play-sub">{lastCity.name}</span>
-                </span>
-                <ArrowRight size={17} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                className="dd-welcome-secondary-btn"
-                onClick={handleEnterCentral}
-                data-testid="btn-play-guest"
-              >
-                <LayoutGrid size={16} aria-hidden="true" />
-                <span>Central do Jogador</span>
-              </button>
-            </>
-          ) : (
-            <button
-              type="button"
-              className="dd-welcome-play"
-              onClick={handleEnterCentral}
-              data-testid="btn-play-guest"
-            >
-              <Gamepad2 size={20} aria-hidden="true" />
-              <span>Jogar Agora</span>
-              <ArrowRight size={18} aria-hidden="true" />
-            </button>
-          )}
-
-          <div className="dd-welcome-account-links">
-            <button
-              type="button"
-              onClick={() => {
-                playSound('click');
-                setAccountNotice(
-                  'Contas online e nuvem chegarão em uma etapa futura. Suas cidades já ficam salvas localmente neste dispositivo.'
-                );
-              }}
-            >
-              Entrar na conta (em breve)
-            </button>
-            <span aria-hidden="true">•</span>
-            <button
-              type="button"
-              onClick={() => {
-                playSound('click');
-                setShowAbout(true);
-              }}
-            >
-              Novidades
+          <div className="dd-postcard">
+            <img src={lastCity?.thumbnail || image('ilha-central')} alt="" onError={e => {e.currentTarget.hidden = true;}}/>
+            <span><Building2 size={14}/> {lastCity ? 'Última cidade' : 'Estado Litorâneo'}</span>
+          </div>
+          <h1 id="dd-welcome-title">{lastCity?.name || 'Sua primeira cidade'}</h1>
+          {lastCity ? <>
+            <div className="dd-save-stats"><span><Users size={15}/>{(lastCity.population ?? 0).toLocaleString('pt-BR')} hab.</span>
+              <span>Nível {lastCity.level}</span><span>{(lastCity.cityMode ? lastCity.cityMode === 'free' : lastCity.free) ? 'Livre' : 'Sobrevivência'}</span></div>
+            <p className="dd-welcome-desc">Salva em {new Date(lastCity.saved).toLocaleString('pt-BR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</p>
+          </> : <p className="dd-welcome-desc">Comece com uma vila pronta ou desenhe o primeiro bairro do zero.</p>}
+          <button type="button" disabled={entering} className="dd-welcome-play"
+            onClick={lastCity ? handleContinueCity : () => runWithTransition(createCity)}
+            data-testid={lastCity ? 'btn-continue-last-city' : 'btn-play-guest'}>
+            <Play size={18} fill="currentColor"/>{lastCity ? 'Continuar cidade' : 'Criar cidade'}<ArrowRight size={18}/>
+          </button>
+          <div className="dd-entry-actions">
+            {lastCity && <button type="button" className="dd-welcome-secondary-btn" disabled={entering} onClick={() => runWithTransition(createCity)}><Building2 size={16}/>Nova cidade</button>}
+            <button type="button" className="dd-welcome-secondary-btn" disabled={entering} onClick={handleEnterCentral}>
+              <LayoutGrid size={16}/>Central do jogador
             </button>
           </div>
-
-          {accountNotice && (
-            <div className="dd-welcome-account-notice" role="status">
-              <span>{accountNotice}</span>
-              <button
-                type="button"
-                aria-label="Fechar aviso"
-                onClick={() => setAccountNotice(null)}
-                style={{ background: 'none', border: 'none', color: '#94a3b8', padding: 2 }}
-              >
-                <X size={14} />
-              </button>
-            </div>
-          )}
         </section>
       </main>
 
@@ -413,7 +367,7 @@ export function Login({ enter, lastCity, resumeCity, motion = true, onChangeMoti
               </h2>
               <button
                 type="button"
-                className="dd-welcome-modal-close"
+                autoFocus className="dd-welcome-modal-close"
                 aria-label="Fechar"
                 onClick={() => setShowAbout(false)}
               >
@@ -459,7 +413,7 @@ export function Login({ enter, lastCity, resumeCity, motion = true, onChangeMoti
               </h2>
               <button
                 type="button"
-                className="dd-welcome-modal-close"
+                autoFocus className="dd-welcome-modal-close"
                 aria-label="Fechar configurações"
                 onClick={() => setShowSettings(false)}
               >

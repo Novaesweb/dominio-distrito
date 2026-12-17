@@ -18,7 +18,7 @@ import type { CityMode } from '../types/game';
 import './central.css';
 
 type Phase = 'boot'|'login'|'central'|'loading'|'game';
-type GameView = ComponentType<{onReady:()=>void;onError:()=>void;onExit:()=>void}>;
+type GameView = ComponentType<{onProgress:(value:number)=>void;onReady:()=>void;onError:()=>void;onExit:()=>void}>;
 const quick = [
   ['Loja exclusiva', Store, 'Coleção Dominium e arquitetura épica'],
   ['Atualizações', Download, 'Baixe novas versões do app pelo GitHub'],
@@ -59,7 +59,7 @@ function Home({ go, resume, lastCity, cities }: { go: (p: Page) => void; resume:
 export default function Portal(){
  const [phase,setPhase]=useState<Phase>('boot'), [page,setPage]=useState<Page>('Início'), [collapsed,collapse]=useState(false), [drawer,showDrawer]=useState(false),
  [notice,showNotice]=useState(false),[error,setError]=useState(''),[name,setName]=useState(''),[progress,setProgress]=useState(0),
- [Game,setGame]=useState<GameView|null>(null),[,refresh]=useState(0),[motion,setMotion]=useState(()=>localStorage.getItem('dd:motion')!=='off');
+ [Game,setGame]=useState<GameView|null>(null),[,refresh]=useState(0),[motion,setMotion]=useState(()=> (localStorage.getItem('dd:motion') ?? (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'on')) !== 'off');
  const [cityMode, setCityMode] = useState<CityMode>('free');
  const [starterVillage, setStarterVillage] = useState(true);
  const opening=useRef(false), content=useRef<HTMLElement>(null);
@@ -73,11 +73,11 @@ export default function Portal(){
    opening.current=true;setError('');setProgress(0);setPhase('loading');
    try{
      const [{default:View},{useGameStore}] = await Promise.all([import('../App'),import('../store/useGameStore')]);
-     setProgress(35);await initializeCityStorage();setPendingTerritory(opts?.openMultiplayer ? MULTIPLAYER_SESSION_TERRITORY : islandMap.name);await openSlot(id);
+     setProgress(35);await initializeCityStorage();setPendingTerritory(opts?.openMultiplayer ? MULTIPLAYER_SESSION_TERRITORY : islandMap.name);await openSlot(id);setProgress(50);
      useGameStore.setState(useGameStore.getInitialState(),true);
      if(id){if(!await useGameStore.getState().loadGame(true))throw new Error('Não foi possível carregar esta cidade.');}
      else {
-       const cityTitle = name.trim() || opts?.defaultName || 'Cidade Cooperativa';
+       const cityTitle = opts?.defaultName || name.trim() || 'Cidade Cooperativa';
        useGameStore.getState().resetCity(cityTitle,islandMap.preset,islandMap.size,opts?.openMultiplayer ? true : starterVillage,opts?.openMultiplayer ? undefined : cityMode);
        await useGameStore.getState().saveGame(true,true);
      }
@@ -88,12 +88,12 @@ export default function Portal(){
  async function exit(){
    if(opening.current)return;opening.current=true;
    try{const {useGameStore}=await import('../store/useGameStore');const state=useGameStore.getState();await state.saveGame(true,true);
-     if(state.multiplayerStatus==='connected')state.leaveMultiplayerRoom();closeSlot();setGame(null);setPhase('central');go('Início');
+     if(state.multiplayerStatus==='connected')state.leaveMultiplayerRoom();closeSlot();setGame(null);setPhase('central');setName('');go('Início');
    }catch{setError('Não foi possível salvar o progresso. A cidade continua aberta; tente novamente ou exporte uma cópia pelo menu da cidade.');}
    finally{opening.current=false;}
  }
- if(phase==='game'||phase==='loading')return <>{Game && <Game onReady={ready} onError={mapError} onExit={()=>void exit()}/>}
- {phase==='loading' && <div className="dd"><Loading progress={progress} city/></div>}
+ if(phase==='game'||phase==='loading')return <>{Game && <Game onProgress={setProgress} onReady={ready} onError={mapError} onExit={()=>void exit()}/>}
+ {phase==='loading' && <div className={motion?"dd":"dd still"}><Loading progress={progress} city/></div>}
  {error && <button className="dd-game-error" onClick={()=>setError('')}>{error} ×</button>}</>;
  const cities=(phase==='central'||phase==='login')?listCities():[];
  const soloCities=cities.filter(city=>city.territory!==MULTIPLAYER_SESSION_TERRITORY);
@@ -102,7 +102,7 @@ export default function Portal(){
  const totalNotices=phase==='central'?noticeCount(soloCities):0;
  const navPage=page==='Criar cidade'?'Novo jogo':page;
  return <div className={'dd'+(!motion?' still':'')}>
- {phase==='boot'?<Boot done={bootDone}/>:phase==='login'?<Login lastCity={soloCities[0]} resumeCity={id=>void launch(id)} motion={motion} onChangeMotion={v=>{localStorage.setItem('dd:motion',v?'on':'off');setMotion(v);}} enter={()=>{go('Início');setPhase('central');}}/>:
+ {phase==='boot'?<Boot done={bootDone}/>:phase==='login'?<Login createCity={()=>{setName('');go('Novo jogo');setPhase('central');}} lastCity={soloCities[0]} resumeCity={id=>void launch(id)} motion={motion} onChangeMotion={v=>{localStorage.setItem('dd:motion',v?'on':'off');setMotion(v);}} enter={()=>{go('Início');setPhase('central');}}/>:
  <div className={'dd-shell'+(collapsed?' compact':'')+(drawer?' drawer-open':'')}>
  {drawer&&<button className="dd-scrim" aria-label="Fechar navegação" onClick={()=>showDrawer(false)}/>}
  <aside className="dd-side"><div className="dd-sidebrand"><img src={image('marca')} alt="Domínio dos Distritos"/><button aria-label="Fechar navegação" className="dd-mobile" onClick={()=>showDrawer(false)}><X/></button></div>
@@ -125,10 +125,19 @@ export default function Portal(){
  page==='Criar cidade'?<div className="dd-setup"><div className="dd-setup-map" aria-hidden="true"/><form onSubmit={e=>{e.preventDefault();if(name.trim())void launch();}}>
  <h2>{islandMap.name}</h2><p>{islandMap.description}</p><dl><dt>Modo</dt><dd>{cityMode === 'survival' ? 'Sobrevivência' : 'Construção Livre'}</dd><dt>Território</dt><dd>{islandMap.size}×{islandMap.size} terrenos</dd><dt>Área total</dt><dd>57.600 lotes</dd><dt>Setores</dt><dd>144 de 20 × 20</dd><dt>Áreas iniciais</dt><dd>4 setores liberados</dd></dl>
  {soloCities.length > 0 && <p role="note">A nova cidade será criada em um novo arquivo. Seu progresso atual ficará em Minha cidade.</p>}
- <label>Nome da cidade<input value={name} required maxLength={32} placeholder="Ex.: Baía das Palmeiras" onChange={e=>setName(e.target.value)}/></label>
+ <label>Nome da cidade<input autoComplete="off" value={name} required maxLength={32} placeholder="Ex.: Baía das Palmeiras" onChange={e=>setName(e.target.value)}/></label>
+ <div className="dd-name-tools">
+   <button type="button" onClick={()=>{
+     const names=['Porto das Flores','Vila dos Ipês','Costa Dourada','Serra Azul','Ilha Serena','Baía do Sol','Ponta Verde'];
+     const pool=names.filter(n=>n!==name && !soloCities.some(city=>city.name===n));
+     setName(pool.length ? pool[Math.floor(Math.random()*pool.length)] : 'Nova Vila '+(soloCities.length+1));
+   }}>Sugerir nome</button>
+   <small>{name.length}/32</small>
+ </div>
+ {soloCities.some(c=>c.name.toLocaleLowerCase('pt-BR')===name.trim().toLocaleLowerCase('pt-BR')) && <p role="status">Já existe uma cidade com esse nome. As duas serão salvas separadamente.</p>}
  <div className="dd-size-group" role="group" aria-label="Início da cidade">
-   <button type="button" className={'dd-size-btn'+(starterVillage?' active':'')} onClick={()=>setStarterVillage(true)}>Vila Inicial Pronta<small>Casas + água + luz ligados</small></button>
-   <button type="button" className={'dd-size-btn'+(!starterVillage?' active':'')} onClick={()=>setStarterVillage(false)}>Terreno Virgem<small>Começar 100% do zero</small></button>
+   <button type="button" aria-pressed={starterVillage} className={'dd-size-btn'+(starterVillage?' active':'')} onClick={()=>setStarterVillage(true)}>Vila Inicial Pronta<small>Casas + água + luz ligados</small></button>
+   <button type="button" aria-pressed={!starterVillage} className={'dd-size-btn'+(!starterVillage?' active':'')} onClick={()=>setStarterVillage(false)}>Terreno Virgem<small>Começar 100% do zero</small></button>
  </div>
  <button className="dd-btn gold" disabled={!name.trim()}>Iniciar nova cidade <ArrowRight size={16}/></button>
  </form></div>:

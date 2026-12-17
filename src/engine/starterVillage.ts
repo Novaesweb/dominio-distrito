@@ -1,4 +1,5 @@
-import { BUILDING_MAP, BUILDINGS } from '../data/buildings';
+import { getResidentialCapacityForLevel, getStaffCapacityForLevel } from '../data/populationConfig';
+import { BUILDING_MAP } from '../data/buildings';
 import { getBuildingFootprint, getFootprintTiles } from './footprint';
 import { getTileIndex } from './mapGenerator';
 import { isTileInUnlockedSector } from './territorialExpansion';
@@ -72,7 +73,8 @@ export function populateStarterVillage(
       y: gy,
       rotation: 0,
       level: 1,
-      residents: def.populationCap > 0 ? Math.max(8, Math.round(def.populationCap * 0.8)) : 0,
+      residents: getResidentialCapacityForLevel(def, 1),
+      workers: getStaffCapacityForLevel(def, 1),
       powered: true,
       watered: true,
       roadConnected: true,
@@ -103,6 +105,11 @@ export function populateStarterVillage(
     if (originY + dy !== roadY) streetCoords.push([roadX, originY + dy]);
   }
 
+  // Rua em U no bairro residencial, conectada nas duas extremidades.
+  for (let dy = 6; dy <= 9; dy++) {
+    streetCoords.push([originX+1,originY+dy],[originX+9,originY+dy]);
+  }
+  for (const dx of [2,3,4,6,7,8]) streetCoords.push([originX+dx,originY+9]);
   for (const [rx, ry] of streetCoords) {
     place('road_street', rx, ry);
     const key = `${rx},${ry}`;
@@ -111,34 +118,37 @@ export function populateStarterVillage(
     utilityNetworks.sewage[key] = true;
   }
 
-  // 2. Infraestrutura essencial conectada diretamente à rua vertical (roadX = originX + 5)
-  const sewageDefId = BUILDINGS.find((b) => b.infraSubcategory === 'sewage')?.id;
-  place('infra_power', originX + 4, originY + 1);
-  place('infra_water', originX + 6, originY + 1);
-  place(sewageDefId, originX + 4, originY + 2);
-  place('infra_waste_company', originX + 6, originY + 2);
+  // Lotes de duas células ficam dos dois lados da rua central, sem invadir o asfalto.
+  const lot = (id: string, x: number, y: number) => place(id, originX+x, originY+y);
+  lot('infra_solar', 3, 1);
+  lot('infra_sanitation', 3, 3);
+  lot('infra_waste_company', 6, 1);
+  lot('infra_water', 6, 3);
 
-  // Conecta utilidades nos lotes da vila para todos começarem abastecidos
-  for (let dy = 1; dy <= 9; dy++) {
-    for (let dx = 1; dx <= 9; dx++) {
-      const key = `${originX + dx},${originY + dy}`;
-      utilityNetworks.power[key] = 'cable';
-      utilityNetworks.water[key] = true;
-      utilityNetworks.sewage[key] = true;
+  // As redes acompanham as ruas. Lotes vazios continuam livres de redes pagas.
+  lot('pop_vila', 1, 4);
+  lot('pop_alvorada', 2, 4);
+  lot('shop_bakery', 6, 4);
+  lot('shop_cafe', 7, 4);
+  lot('pop_jardim', 8, 4);
+  lot('pop_geminada', 9, 4);
+  lot('pop_sobrado_varanda', 2, 6);
+  lot('pop_varanda', 3, 6);
+  lot('park_plaza', 4, 6);
+  lot('deco_kit_streetlight', 6, 6);
+  lot('pop_casa_praia_deck', 7, 6);
+  lot('med_suburbana', 8, 6);
+  lot('med_hortensia', 2, 8);
+  lot('med_prado', 8, 8);
+  lot('deco_kit_palm', 4, 8);
+  lot('deco_kit_palm', 6, 8);
+
+  // Dois jardins internos e uma faixa de vegetação no limite de serviços.
+  for (const [dx,dy] of [[2,1],[2,2],[1,3],[8,1],[8,3],[9,2],[3,7],[7,7],[3,8],[7,8],[0,6],[10,8]]) {
+    const tile = tiles[getTileIndex(originX+dx,originY+dy,mapSize)];
+    if (!tile.buildingUid) {
+      tile.hasNaturalTree = true;
+      tile.treeSeed = ((dx*41+dy*23)%97)/97;
     }
   }
-
-  // 3. Casas iniciais + comércio de bairro + praça + detalhes vivos
-  place('pop_vila', originX + 2, originY + 4);
-  place('pop_alvorada', originX + 3, originY + 4);
-  place('pop_jardim', originX + 4, originY + 4);
-  place('pop_vila', originX + 6, originY + 4);
-  place('pop_alvorada', originX + 7, originY + 4);
-
-  place('shop_bakery', originX + 2, originY + 6);
-  place('shop_cafe', originX + 3, originY + 6);
-  place('park_plaza', originX + 6, originY + 6);
-  place('deco_kit_palm', originX + 8, originY + 6);
-  place('deco_kit_streetlight', originX + 4, originY + 6);
-  place('deco_kit_cow', originX + 8, originY + 8);
 }

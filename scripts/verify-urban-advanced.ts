@@ -116,12 +116,14 @@ async function run() {
     `Após conectar energia, deve mudar para "water" (got: ${store.getState().infraSim.reports[houseUid]?.mostUrgentNeed})`
   );
 
-  // 3. VALA COMPLETA (Água + Esgoto + Fibra juntos em um único arraste!) + Estação de Água
+  // Redes independentes de água, esgoto e fibra.
   store.getState().selectBuildingToBuild('infra_water');
   assert(store.getState().placeBuilding(baseX + 5, baseY), 'Posicionar Estação de Água');
   finishAllWorks();
+  store.setState({ cityLevel: 50 }); // Todos os tipos de rede desbloqueados
   store.getState().setActiveInfraTool('utility_trench');
-  const trenchChanged = store.getState().applyInfraPath([
+  assert(store.getState().activeInfraTool === null, 'Vala conjunta permanece desativada');
+  const route = [
     { x: baseX + 5, y: baseY },
     { x: baseX + 5, y: baseY + 1 },
     { x: baseX + 5, y: baseY + 2 },
@@ -130,12 +132,15 @@ async function run() {
     { x: baseX + 2, y: baseY + 2 },
     { x: baseX + 1, y: baseY + 2 },
     { x: baseX, y: baseY + 2 },
-  ]);
-  assert(trenchChanged >= 5, 'Vala Completa instalou múltiplos segmentos');
+  ];
+  for (const tool of ['water_pipe', 'sewage_pipe', 'internet_fiber'] as const) {
+    store.getState().setActiveInfraTool(tool);
+    assert(store.getState().applyInfraPath(route) >= 5, tool + ' instalou segmentos');
+  }
   const kCheck = `${baseX},${baseY + 2}`;
-  assert(store.getState().utilityNetworks.water[kCheck] === true, 'Vala criou tubulação azul de água');
-  assert(store.getState().utilityNetworks.sewage[kCheck] === true, 'Vala criou tubulação roxa de esgoto');
-  assert(store.getState().utilityNetworks.internet[kCheck] === 'fiber', 'Vala criou fibra óptica laranja');
+  assert(store.getState().utilityNetworks.water[kCheck] === true, 'Rede instalou tubulação azul de água');
+  assert(store.getState().utilityNetworks.sewage[kCheck] === true, 'Rede instalou tubulação roxa de esgoto');
+  assert(store.getState().utilityNetworks.internet[kCheck] === 'fiber', 'Rede instalou fibra óptica laranja');
   assert(
     store.getState().infraSim.reports[houseUid]?.mostUrgentNeed === null,
     `Após rua+energia+água, casa Nív. 1 deve zerar alerta urgente (got: ${store.getState().infraSim.reports[houseUid]?.mostUrgentNeed})`

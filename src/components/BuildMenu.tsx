@@ -1,3 +1,4 @@
+import { fold, searchRank } from '../data/catalogSearch';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { hasPremiumProduct } from '../engine/premiumStore';
 import { getRailwayLayout } from '../engine/railway';
@@ -782,6 +783,10 @@ const BuildingInfoCard: React.FC<{
   );
 };
 
+
+const searchIndex = new Map(BUILDINGS.map(b => [b.id,fold([b.name,b.description,b.purpose,
+  getBuildingDisplayCategory(b),b.id.replaceAll('_',' '),formatFootprint(b)].join(' '))]));
+
 export const BuildMenu: React.FC = () => {
   const activeCategory = useGameStore((s) => s.activeCategory);
   const activeResidentialSub = useGameStore((s) => s.activeResidentialSubcategory);
@@ -894,7 +899,8 @@ export const BuildMenu: React.FC = () => {
     setShowBuildMenu(false);
     setActiveHub((cur) => (cur === target ? null : target));
   };
-  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const normalizedQuery = fold(searchQuery);
+  const terms = normalizedQuery.split(/\s+/);
 
   // Construções filtradas (busca ou aba atual — ocultando modelos legados cartoon e destacando novidades primeiro)
   const visibleBuildings = BUILDINGS.filter((b) => !b.hiddenFromBuildMenu && (!b.premiumProductId || hasPremiumProduct(b.premiumProductId)));
@@ -916,13 +922,7 @@ export const BuildMenu: React.FC = () => {
     visibleBuildings.some((b) => b.isNew && b.category === 'leisure' && b.leisureSubcategory === sub);
 
   const rawItems = normalizedQuery
-    ? visibleBuildings.filter(
-        (b) =>
-          b.name.toLowerCase().includes(normalizedQuery) ||
-          b.description.toLowerCase().includes(normalizedQuery) ||
-          (b.purpose ?? '').toLowerCase().includes(normalizedQuery) ||
-          getBuildingDisplayCategory(b).toLowerCase().includes(normalizedQuery)
-      )
+    ? visibleBuildings.filter(b=>terms.every(term=>searchIndex.get(b.id)?.includes(term)))
     : showFavoritesTab
     ? visibleBuildings.filter((b) => favoriteBuildingIds.includes(b.id))
     : visibleBuildings.filter((b) => {
@@ -940,11 +940,15 @@ export const BuildMenu: React.FC = () => {
       });
 
   const filteredItems = onlyAvailable
-    ? rawItems.filter((b) => !b.comingSoon && (sandboxMode || cityLevel >= getBuildingRequiredLevel(b)))
+    ? rawItems.filter((b) => !b.comingSoon && (sandboxMode || (cityLevel >= getBuildingRequiredLevel(b) && money >= getBuildingPrice(b))))
     : rawItems;
 
   // Mantém novidades ("NOVO") logo no início de cada categoria para acesso imediato
-  const items = [...filteredItems].sort((a, b) => Number(Boolean(b.isNew)) - Number(Boolean(a.isNew)));
+  const rank = (b: BuildingDefinition) => {
+    if (!normalizedQuery) return Number(Boolean(b.isNew));
+    return searchRank(b.name, normalizedQuery, b.infraSubcategory) + Number(favoriteBuildingIds.includes(b.id)) * .25;
+  };
+  const items = [...filteredItems].sort((a,b)=>rank(b)-rank(a));
 
   // As ruas já conduzem energia, água, esgoto e internet automaticamente — sem postes/cabos/canos manuais no menu!
   const networkTools: InfraNetworkToolCatalogItem[] = [];
@@ -960,12 +964,12 @@ export const BuildMenu: React.FC = () => {
     }
     if (b.spritePath) {
       return (
-        <div className="w-12 h-10 rounded-md bg-gradient-to-b from-slate-600/40 to-[#0c1b36] border border-sky-300/25 flex items-center justify-center p-0.5 overflow-hidden shrink-0">
+        <div className="w-16 h-14 rounded-lg bg-gradient-to-b from-sky-700/40 to-[#183e39] border border-sky-300/25 flex items-center justify-center p-0.5 overflow-hidden shrink-0">
           <img
             src={`${b.spritePath}?v=hd17`}
             alt={b.name}
             className="max-w-full max-h-full object-contain drop-shadow"
-            loading="lazy"
+            loading="lazy" decoding="async"
           />
         </div>
       );
@@ -1212,7 +1216,8 @@ export const BuildMenu: React.FC = () => {
                 type="button"
                 onClick={() => setOnlyAvailable((v) => !v)}
                 data-testid="btn-filter-available"
-                title="Mostrar apenas construções já liberadas no seu nível atual"
+                aria-pressed={onlyAvailable}
+                title="Mostrar apenas construções liberadas que cabem no orçamento"
                 className={`px-2 py-1 rounded-xl text-[10px] font-bold transition cursor-pointer shrink-0 ${
                   onlyAvailable
                     ? 'bg-emerald-500/25 border border-emerald-400/60 text-emerald-200'
@@ -1228,6 +1233,14 @@ export const BuildMenu: React.FC = () => {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label="Pesquisar construções"
+                onKeyDown={e => {
+                  if(e.key==='Escape'){e.stopPropagation();setSearchQuery('');e.currentTarget.blur();}
+                  if(e.key==='Enter' && items.length===1 && !items[0].comingSoon &&
+                    (sandboxMode || (cityLevel>=getBuildingRequiredLevel(items[0]) && money>=getBuildingPrice(items[0])))) {
+                    selectBuildingToBuild(items[0].id);e.currentTarget.blur();
+                  }
+                }}
                 placeholder="Buscar..."
                 data-testid="build-search-input"
                 className="w-28 sm:w-40 pl-7 pr-6 py-1 rounded-xl bg-[#071021] border border-sky-400/25 focus:border-amber-400/70 focus:outline-none text-[11px] text-slate-100 placeholder:text-slate-500"
@@ -1388,9 +1401,10 @@ export const BuildMenu: React.FC = () => {
             setHoveredNetTool(null);
           }}
         >
+          {normalizedQuery && <span className="sr-only" role="status">{items.length} resultados</span>}
           {items.length === 0 && networkTools.length === 0 ? (
             <div className="w-full py-4 text-center text-xs text-slate-400">
-              {showFavoritesTab
+              {onlyAvailable && rawItems.length ? <button type="button" onClick={()=>setOnlyAvailable(false)}>Nada disponível agora. Ver todos</button> : showFavoritesTab && !normalizedQuery
                 ? 'Nenhuma construção favoritada ainda. Clique na estrela ★ em qualquer cartão para salvar aqui.'
                 : `Nenhuma construção ou ferramenta encontrada para "${searchQuery}".`}
             </div>

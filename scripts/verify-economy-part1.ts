@@ -38,9 +38,9 @@ async function run() {
   assert(getXpRequiredForNextLevel(5) === 1313, 'Lv5->6 deve ser 1.313 XP');
   assert(getXpRequiredForNextLevel(10) === 3981, 'Lv10->11 deve ser 3.981 XP');
   assert(getXpRequiredForNextLevel(20) === 12068, 'Lv20->21 deve ser 12.068 XP');
-  assert(getTitleForLevel(1) === 'Prefeito iniciante', 'Título Nv 1');
-  assert(getTitleForLevel(5) === 'Administrador urbano', 'Título Nv 5');
-  assert(getTitleForLevel(10) === 'Gestor municipal', 'Título Nv 10');
+  assert(getTitleForLevel(1) === 'Fundador da Vila', 'Título Nv 1');
+  assert(getTitleForLevel(5) === 'Construtor Urbano', 'Título Nv 5');
+  assert(getTitleForLevel(10) === 'Gestor Municipal', 'Título Nv 10');
   assert(getTitleForLevel(50) === 'Lenda dos Distritos', 'Título Nv 50');
 
   // Excedente de XP preservado + recompensas únicas

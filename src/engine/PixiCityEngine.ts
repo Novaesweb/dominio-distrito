@@ -1,3 +1,4 @@
+import { homeLights } from '../data/homeLights';
 import { buildVesselPath } from './vesselNavigation';
 import { MARITIME_TERMINAL_BY_VESSEL } from './maritimeEconomy';
 import { renderCoastalWall } from './coastalWall';
@@ -14,7 +15,7 @@ import {
   Texture,
   Ticker,
 } from 'pixi.js';
-import { BUILDING_MAP, BUILDINGS } from '../data/buildings';
+import { BUILDING_MAP } from '../data/buildings';
 import type { ActiveDisaster, PendingDisaster } from '../data/cityNews';
 import { DISTRICT_TEMPLATES, MAP_SIZE } from '../data/districts';
 import { SPRITE_METRICS } from '../data/spriteMetrics';
@@ -579,6 +580,8 @@ export class PixiCityEngine {
   private spatialAudioTimer = 0;
 
   private textures: Record<string, Texture> = {};
+  private failedTextures = new Map<string, number>();
+  private textureFrame = 0;
   private loadingTextures = new Set<string>();
   private objectSprites = new Map<
     string,
@@ -586,6 +589,7 @@ export class PixiCityEngine {
       container: Container;
       defId: string;
       spriteKey: string;
+      windows?: Graphics;
       spriteRef?: Sprite;
       baseScaleX: number;
       rotation: number;
@@ -705,7 +709,7 @@ export class PixiCityEngine {
     }
   }
 
-  async init(initialSnapshot: EngineRenderSnapshot): Promise<void> {
+  async init(initialSnapshot: EngineRenderSnapshot, progress?: (value: number) => void): Promise<void> {
     this.snapshot = initialSnapshot;
 
     this.graphicsSettings = getGraphicsSettings();
@@ -789,7 +793,7 @@ export class PixiCityEngine {
     this.app.stage.addChild(this.worldContainer, this.placementHint);
     this.applyGraphicsLayerVisibility();
 
-    await this.preloadSprites();
+    await this.preloadSprites(initialSnapshot, progress);
     if (this.destroyed) return;
 
     this.initialized = true;
@@ -797,12 +801,8 @@ export class PixiCityEngine {
     this.buildPlacementGrid(initMapN);
     this.buildDistrictOverlay();
     this.buildNightTint(false, initMapN);
-    const tropical = initialSnapshot.mapPresetId === 'tropical_island';
-    const initCenter = Math.floor(initMapN * (tropical ? 0.49 : 0.46));
-    const minSafe = this.getSafeMinZoom(initMapN);
-    const initZoom = Math.max(minSafe * 1.55, Math.min(INITIAL_ZOOM, 0.56));
     this.syncState(initialSnapshot, true);
-    this.centerCameraOnGrid(initCenter, initCenter, true, initZoom);
+    this.resetCameraView(true);
     this.bindInputEvents();
 
     this.app.ticker.maxFPS = this.graphicsSettings.maxFps;
@@ -814,7 +814,7 @@ export class PixiCityEngine {
     }
   }
 
-  private async preloadSprites(): Promise<void> {
+  private async preloadSprites(scene: EngineRenderSnapshot, progress?: (value: number) => void): Promise<void> {
     // Pré-carrega texturas realistas de terreno/asfalto/árvores + sprites base
     const paths = new Set<string>([
       '/sprites/textures/grass_tile.png',
@@ -846,12 +846,22 @@ export class PixiCityEngine {
       ...MECH_FOLD_FRAME_TEXTURES,
       KIT_STREETLIGHT_TEXTURE,
     ]);
-    for (const b of BUILDINGS) {
-      if (b.spritePath) paths.add(b.spritePath);
+    // Natural props are also drawn outside the construction catalogue.
+    for (const name of ['maple-1','birch-1','pine-1','palm-1','rock-1']) {
+      paths.add('/sprites/kits/nat-' + name + '.webp');
     }
-
-    await Promise.all(
-      Array.from(paths).map(async (p) => {
+    paths.add('/sprites/new-city/ipe-amarelo.webp');
+    paths.add('/sprites/new-city/sibipiruna.webp');
+    for (const building of Object.values(scene.buildings)) {
+      const path = this.getSpritePathForLevel(building.defId, building.workMode === 'upgrade'
+        ? building.level + 1 : building.level);
+      if (path) paths.add(path);
+    }
+    const queue = Array.from(paths);
+    let completed = 0;
+    const worker = async () => {
+      while (!this.destroyed && queue.length) {
+        const p = queue.shift()!;
         try {
           const url = p.includes('?') ? p : `${p}?v=hd17`;
           const tex = await Assets.load<Texture>(url);
@@ -865,14 +875,17 @@ export class PixiCityEngine {
         } catch (err) {
           console.warn('[PixiCityEngine] Failed to load sprite:', p, err);
         }
-      })
-    );
+        if (!this.destroyed) progress?.(65 + Math.round(30 * ++completed / paths.size));
+      }
+    };
+    const parallel = this.graphicsSettings.quality === 'low' ? 4 : 8;
+    await Promise.all(Array.from({ length: parallel }, worker));
   }
 
   private ensureTextureLoaded(spritePath: string): Texture | undefined {
     const existing = this.textures[spritePath];
     if (existing) return existing;
-    if (this.loadingTextures.has(spritePath)) return undefined;
+    if ((this.failedTextures.get(spritePath) ?? 0) > performance.now() || this.loadingTextures.has(spritePath)) return undefined;
 
     this.loadingTextures.add(spritePath);
     const url = spritePath.includes('?') ? spritePath : `${spritePath}?v=hd17`;
@@ -883,12 +896,18 @@ export class PixiCityEngine {
         tex.source.maxAnisotropy = 4;
         this.textures[spritePath] = tex;
         this.loadingTextures.delete(spritePath);
-        if (!this.destroyed && this.snapshot) {
-          this.syncBuildings(this.snapshot.buildings, this.snapshot.movingBuildingUid);
-          this.renderHoverAndGhost();
+        this.failedTextures.delete(spritePath);
+        if (!this.destroyed && !this.textureFrame) {
+          this.textureFrame = requestAnimationFrame(() => {
+            this.textureFrame = 0;
+            if (this.destroyed || !this.snapshot) return;
+            this.syncBuildings(this.snapshot.buildings, this.snapshot.movingBuildingUid);
+            this.renderHoverAndGhost();
+          });
         }
       })
       .catch(() => {
+        this.failedTextures.set(spritePath, performance.now() + 15000);
         this.loadingTextures.delete(spritePath);
       });
     return undefined;
@@ -1254,12 +1273,17 @@ export class PixiCityEngine {
     }
   }
 
-  public resetCameraView(): void {
+  public resetCameraView(immediate = false): void {
     const mapN = this.snapshot?.mapSize ?? MAP_SIZE;
-    const mid = Math.floor(mapN * 0.49);
-    const minSafe = this.getSafeMinZoom(mapN);
-    const targetZ = Math.max(minSafe * 1.65, Math.min(INITIAL_ZOOM, 0.58));
-    this.centerCameraOnGrid(mid, mid, false, targetZ);
+    const mid = Math.floor(mapN * .5);
+    const homes = Object.values(this.snapshot?.buildings ?? {}).filter(b =>
+      BUILDING_MAP[b.defId]?.category === 'residential');
+    const focus = homes.length ? homes.reduce((p,b) => ({x:p.x+b.x,y:p.y+b.y}),{x:0,y:0}) : null;
+    const compact = homes.length > 0 && homes.length <= 14;
+    const fit = Math.min(this.app.screen.width / (TILE_WIDTH * 8.5), this.app.screen.height / (TILE_HEIGHT * 9));
+    const target = compact ? Math.min(1.12,Math.max(.54,fit)) : INITIAL_ZOOM;
+    this.centerCameraOnGrid(focus ? focus.x/homes.length : mid, focus ? focus.y/homes.length : mid,
+      immediate,Math.max(this.getSafeMinZoom(mapN),target));
   }
 
   public setOverviewZoom(): void {
@@ -1411,7 +1435,7 @@ export class PixiCityEngine {
       this.lastNightMode = nightLit;
     }
 
-    if (buildingsChanged || tilesChanged) {
+    if (buildingsChanged || tilesChanged || nightChanged) {
       this.syncRailway(next.buildings, mapN);
       this.syncBuildings(next.buildings, next.movingBuildingUid);
       this.lastBuildingsRef = next.buildings;
@@ -4478,7 +4502,7 @@ export class PixiCityEngine {
 
     for (const b of Object.values(buildings)) {
       const def = BUILDING_MAP[b.defId];
-      if (!def || def.isRoad || def.id === 'park_plaza' || def.id === 'tree_cluster') continue;
+      if (!def || def.category === 'residential' || (def.category === 'decoration' && def.id !== 'deco_iluminacao') || def.isRoad || def.id === 'park_plaza' || def.id === 'tree_cluster') continue;
 
       const { x: cx, y: cy } = gridToWorld(b.x, b.y);
 
@@ -8564,7 +8588,12 @@ export class PixiCityEngine {
   private createLivingTree(tile: TileData, detailed: boolean): TreeInstance {
     const root = new Container();
     const { x: cx, y: cy } = gridToWorld(tile.x, tile.y);
-    const scale = 0.86 + tile.treeSeed * 0.56;
+    const map = this.snapshot;
+    const nearStreet = map && [[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy]) => {
+      const uid = map.tiles[getTileIndex(tile.x+dx,tile.y+dy,map.mapSize ?? MAP_SIZE)]?.buildingUid;
+      return uid && map.buildings[uid];
+    });
+    const scale = nearStreet ? .62 + tile.treeSeed * .22 : .86 + tile.treeSeed * .48;
     const species = tile.treeSpecies ?? 0;
 
     root.x = cx + (tile.treeSeed - 0.5) * 14;
@@ -8918,6 +8947,8 @@ export class PixiCityEngine {
 
         const container = new Container();
 
+        let windows: Graphics | undefined;
+        const home = def.category === 'residential';
         const smallAccessory = b.defId.startsWith('deco_kit_');
 
         // Sombra de contato (Ambient Occlusion) ancorando a fundação no solo
@@ -8925,7 +8956,14 @@ export class PixiCityEngine {
           const ao = new Graphics();
           ao.label = 'building-ao';
           ao.visible = this.graphicsSettings.buildingShadows;
-          ao.ellipse(0, -geom.spanH * 0.5, geom.spanW * 0.30, geom.spanH * 0.27)
+          if (home) {
+            const half = geom.spanW / 2;
+            const mid = -geom.spanH / 2;
+            for (const k of [1, .93, .84]) {
+              ao.poly([0, mid+mid*k, half*k, mid, 0, mid-mid*k, -half*k, mid])
+                .fill({color: 0x142c20, alpha: .13});
+            }
+          } else ao.ellipse(0, -geom.spanH * 0.5, geom.spanW * 0.30, geom.spanH * 0.27)
             .fill({ color: 0x020617, alpha: 0.22 });
           container.addChild(ao);
         }
@@ -8934,7 +8972,13 @@ export class PixiCityEngine {
         const shadow = new Graphics();
         shadow.label = 'building-shadow';
         shadow.visible = this.graphicsSettings.buildingShadows;
-        shadow
+        if (home) {
+          const dx = geom.spanW * .44;
+          const dy = geom.spanH * .46;
+          const offset = Math.min(18, geom.spanW * .065);
+          shadow.poly([0,-dy*2,dx,-dy,0,0,-dx,-dy,-dx-offset,-dy-3,-offset,-dy*2-3])
+            .fill({color:0x17263a,alpha:.21});
+        } else shadow
           .ellipse(
             4,
             smallAccessory ? -1 : -geom.spanH * 0.48,
@@ -8972,7 +9016,7 @@ export class PixiCityEngine {
           );
         } else {
           // Moldura discreta de nível para construções evoluídas
-          if (b.level >= 2) {
+          if (b.level >= 2 && !home) {
             const trim = new Graphics();
             const trimCol =
               b.level >= 5 ? 0xfbbf24 : b.level >= 3 ? 0x38bdf8 : 0x34d399;
@@ -9059,12 +9103,31 @@ export class PixiCityEngine {
             }
 
             container.addChild(sp);
+            if (home && homeLights[spritePath]?.length) {
+              // Same anchor, mirror and scale as the facade. Keep the glow below nearer buildings.
+              const panes = new Graphics();
+              windows = panes;
+              windows.label = 'residential-lights';
+              const unit = sp.width / 144;
+              const seed = b.x * 17 + b.y * 31;
+              homeLights[spritePath].forEach(([px,py],i) => {
+                if (i && (i + seed) % 3 === 0) return;
+                const x = (px - 144 * sp.anchor.x) * unit * Math.sign(sp.scale.x);
+                const y = py * unit - sp.height * sp.anchor.y;
+                const color = [0xffd58a,0xffefa8,0xffc575,0xffe2ad,0xcceaff][(seed+i)%5];
+                const size = Math.min(2, unit);
+                panes.circle(x,y,size*6).fill({color,alpha:.11})
+                  .circle(x,y,size*3).fill({color,alpha:.23})
+                  .roundRect(x-size*1.4,y-size*2,size*2.8,size*4,size*.55).fill({color,alpha:.83});
+              });
+              container.addChild(windows);
+            }
             builtSpriteRef = sp;
             builtScaleX = Math.abs(sp.scale.x);
           }
 
           // Estrelas de nível (somente para construções que evoluíram)
-          if (b.level > 1) {
+          if (b.level > 1 && !home) {
             const badge = new Graphics();
             const stars = Math.min(6, b.level);
             for (let i = 0; i < stars; i++) {
@@ -9107,6 +9170,7 @@ export class PixiCityEngine {
           container,
           defId: def.id,
           spriteKey: spritePath,
+          windows,
           spriteRef: cMeta.__spriteRef,
           baseScaleX: cMeta.__baseScaleX ?? 1,
           rotation: rot,
@@ -9126,6 +9190,10 @@ export class PixiCityEngine {
           bobPhase: ((b.x * 1.73 + b.y * 2.41) % (Math.PI * 2)),
         };
         this.objectSprites.set(b.uid, entry);
+      }
+      if (entry?.windows) {
+        const power = this.snapshot?.infraSim?.reports[b.uid]?.needs.find(n => n.key === 'power')?.status;
+        entry.windows.visible = Boolean(this.snapshot?.isNightMode && b.residents > 0 && (!power || power === 'met'));
       }
 
       if (entry) {
@@ -9793,8 +9861,8 @@ export class PixiCityEngine {
         );
         ghost.x = geom.centerX;
         ghost.y = geom.bottomY;
-        ghost.alpha = 0.62;
-        ghost.tint = check.ok ? 0xd1fae5 : 0xffffff;
+        ghost.alpha = check.ok ? .84 : .56;
+        ghost.tint = check.ok ? 0xffffff : 0xff9386;
         this.overlayLayer.addChild(ghost);
         this.ghostSprite = ghost;
       }
@@ -9845,7 +9913,7 @@ export class PixiCityEngine {
   }
 
   private onCameraKeyDown = (e: KeyboardEvent) => {
-    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement || e.defaultPrevented) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (
       e.key === 'ArrowUp' ||
@@ -10435,6 +10503,7 @@ export class PixiCityEngine {
 
   public destroy(): void {
     this.destroyed = true;
+    cancelAnimationFrame(this.textureFrame);
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
     window.removeEventListener('resize', this.handleResize);

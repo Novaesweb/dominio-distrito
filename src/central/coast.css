@@ -1,0 +1,55 @@
+.dd .dd-coast-loading {
+  background: linear-gradient(180deg,#03172f24,#04192cbc 85%), url('/central/cidade.webp') center / cover #082239;
+  padding: 16px; overflow:auto;
+}
+.dd-coast-loading .dd-loader {
+  width:min(90vw,430px); padding:clamp(18px,4vh,32px);
+  background:linear-gradient(160deg,#0c3149ee,#07182df5);
+  border:1px solid #b3e6ff52; border-radius:26px;
+  box-shadow:0 20px 65px #00102388; backdrop-filter:blur(14px);
+}
+.dd-coast-loading .dd-loader img {max-height:35dvh;object-fit:contain;animation:none}
+.dd-coast-loading .dd-loaderline b{color:#ffcf74;font-variant-numeric:tabular-nums}
+.dd-coast-loading .dd-loader progress{appearance:none;border:none;height:9px;border-radius:9px;overflow:hidden;background:#021625}
+.dd-loader progress::-webkit-progress-bar{background:#021625}
+.dd-loader progress::-webkit-progress-value{background:linear-gradient(90deg,#dd8c27,#ffdc85);border-radius:9px;transition:width .18s}
+.dd-loader progress::-moz-progress-bar{background:#ffd16a}
+.dd-coast-loading .dd-loading-tip{font-size:14px;line-height:1.5;min-height:3em;color:#d3e8f7;margin:4px auto 0}
+.dd .dd-welcome{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.dd-welcome .dd-welcome-bg,.dd-welcome .dd-welcome-clouds{clip-path:inset(0)}
+.dd-welcome .dd-welcome-card {
+  padding:16px 20px 20px; border:1px solid #c1e8ff54; border-radius:26px;
+  background:linear-gradient(150deg,#123b55ed,#061729f7 86%); box-shadow:0 24px 64px #00102373;
+}
+.dd-welcome .dd-welcome-card::before{display:none}
+.dd-postcard{position:relative;overflow:hidden;border-radius:15px;height:clamp(95px,17dvh,170px);background:#1c5265;margin:0 -4px 18px}
+.dd-postcard img{width:100%;height:100%;object-fit:cover;object-position:center 49%}
+.dd-postcard span,.dd-save-stats span{display:flex;align-items:center;gap:6px}
+.dd-postcard span{position:absolute;bottom:10px;left:10px;padding:6px 10px;border-radius:30px;background:#061a30da;color:#fff;font-size:12px;font-weight:700}
+.dd-welcome .dd-welcome-card h1{font-size:clamp(22px,2.2vw,30px);line-height:1.15;letter-spacing:-.025em;overflow-wrap:anywhere;text-align:left;margin:0 0 9px}
+.dd-welcome .dd-welcome-desc{font-size:14px;text-align:left;color:#c4ddeb;line-height:1.5;margin:0 0 18px}
+.dd-save-stats{display:flex;flex-wrap:wrap;gap:6px 14px;color:#96e9dc;font-weight:700;font-size:13px;margin-bottom:7px}
+.dd-entry-actions{display:flex;gap:8px;margin-top:12px}
+.dd-entry-actions .dd-welcome-secondary-btn{flex:1;min-height:44px;font-size:13px;justify-content:center;margin:0;padding:7px 5px}
+.dd .dd-welcome-play{min-height:52px;justify-content:center;gap:12px;border-radius:15px}
+.dd-name-tools{display:flex;justify-content:space-between;align-items:center;margin:4px 0 10px}
+.dd-name-tools button{color:#88e4e7;font-size:14px;font-weight:bold;cursor:pointer;padding:6px 0}
+.dd button:focus-visible,.dd input:focus-visible{outline:3px solid #ffdb86;outline-offset:3px}
+@media(max-width:760px){
+ .dd-welcome .dd-welcome-main{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;flex:1 0 auto;padding:12px 16px}
+ .dd-welcome .dd-welcome-brand{display:flex;align-items:center}
+ .dd-welcome .dd-welcome-logo-wrap img{width:min(70vw,300px);max-height:22dvh;object-fit:contain}
+ .dd-welcome .dd-welcome-card{width:min(100%,390px)}
+ .dd-postcard{height:clamp(75px,14dvh,124px);margin-bottom:12px}
+}
+@media(max-height:560px) and (orientation:landscape){
+ .dd-welcome .dd-welcome-main{display:grid;grid-template-columns:1fr 1.3fr;padding:6px 4vw;gap:4vw;flex:1 0 auto}
+ .dd-postcard,.dd-welcome .dd-welcome-footer{display:none}
+ .dd-welcome .dd-welcome-card{padding:14px}
+ .dd-welcome .dd-welcome-desc{margin-bottom:8px;font-size:12px}
+ .dd-welcome .dd-welcome-logo-wrap img{width:100%;max-height:42dvh;object-fit:contain}
+ .dd-welcome .dd-welcome-top{padding:6px 4vw}
+ .dd-welcome .dd-welcome-play{min-height:42px}
+ .dd-entry-actions{margin-top:8px}
+}
+@media(prefers-reduced-motion:reduce){.dd-coast-loading *, .dd-welcome *{transition:none!important;animation:none!important}}

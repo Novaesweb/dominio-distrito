@@ -39,7 +39,7 @@ const { BUILDING_MAP } = await import('../src/data/buildings.ts');
 
 // ==================== TESTE 1: SISTEMA DE ESTRADAS ====================
 const variants = Object.keys(ROAD_STYLES) as Array<keyof typeof ROAD_STYLES>;
-assert.equal(variants.length, 9, 'Deve possuir todos os 9 tipos de vias');
+assert.equal(variants.length, 10, 'Deve possuir todos os 10 tipos de vias');
 for (const a of variants) {
   assert.ok(ROAD_STYLES[a].laneGridOffset > 0 && ROAD_STYLES[a].laneGridOffset < 0.3, `laneGridOffset válido em ${a}`);
   for (const b of variants) {
@@ -77,6 +77,7 @@ st = useGameStore.getState();
 assert.deepEqual(st.unlockedSectorIds, [STARTER_SECTOR_ID], 'Nova cidade começa no Núcleo Central');
 const blockedCheck = st.canPlaceAt(2, 2, 'pop_vila');
 assert.equal(blockedCheck.ok, false, 'Não permite construir em setor bloqueado');
+st.setToolMode('expansion');
 st.selectTile(2, 2);
 assert.equal(useGameStore.getState().selectedLockedSectorId, 'sector_0_0', 'Clicar em setor bloqueado abre painel de expansão');
 

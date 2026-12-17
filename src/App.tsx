@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Eye } from 'lucide-react';
 import { ActiveWorksPanel } from './components/ActiveWorksPanel';
 import { BuildMenu } from './components/BuildMenu';
@@ -60,7 +60,9 @@ import { useGameStore } from './store/useGameStore';
 
 
 
-export function App({ onReady, onError, onExit }: { onReady: () => void; onError: () => void; onExit: () => void }) {
+export function App({ onProgress, onReady, onError, onExit }: { onProgress: (progress: number) => void; onReady: () => void; onError: () => void; onExit: () => void }) {
+  const [mapReady,setMapReady] = useState(false);
+  const previousSpeed = useRef<1 | 2 | 4 | 8>(1);
   const speed = useGameStore((s) => s.speed);
   const uiHidden = useGameStore((s) => s.uiHidden);
   const setUiHidden = useGameStore((s) => s.setUiHidden);
@@ -165,11 +167,12 @@ export function App({ onReady, onError, onExit }: { onReady: () => void; onError
 
   // Verificação contínua de obras/evoluções em tempo real (respeita velocidade 0x/1x/2x/4x/8x)
   useEffect(() => {
+    if (!mapReady) return;
     const upgradeTimer = window.setInterval(() => {
       useGameStore.getState().tickUpgrades();
     }, 1000);
     return () => window.clearInterval(upgradeTimer);
-  }, []);
+  }, [mapReady]);
 
   // Salvamento automático discreto a cada 2 minutos no slot ativo da cidade
   useEffect(() => {
@@ -181,17 +184,21 @@ export function App({ onReady, onError, onExit }: { onReady: () => void; onError
 
   // Loop de tempo/relógio/crescimento controlado pela velocidade (1x, 2x, 4x, 8x)
   useEffect(() => {
-    if (speed === 0) return;
+    if (!mapReady || speed === 0) return;
     const intervalMs = speed === 1 ? 2400 : speed === 2 ? 1200 : speed === 4 ? 650 : 350;
     const timer = window.setInterval(() => {
       useGameStore.getState().advanceSimulation();
     }, intervalMs);
     return () => window.clearInterval(timer);
-  }, [speed]);
+  }, [speed,mapReady]);
 
   // Atalhos de teclado úteis
   useEffect(() => {
+    if (!mapReady) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.isComposing || e.defaultPrevented || e.repeat || e.altKey || e.target instanceof HTMLSelectElement ||
+        (e.target instanceof HTMLElement && e.target.isContentEditable) ||
+        (e.key === ' ' && e.target instanceof HTMLButtonElement)) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
         return;
       }
@@ -201,6 +208,12 @@ export function App({ onReady, onError, onExit }: { onReady: () => void; onError
         st.undoLastAction();
         return;
       }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        void st.saveGame(false);
+        return;
+      }
+      if (e.ctrlKey || e.metaKey) return;
       if (e.key === 'Escape') {
         if (st.uiHidden) {
           st.setUiHidden(false);
@@ -227,10 +240,13 @@ export function App({ onReady, onError, onExit }: { onReady: () => void; onError
         } else {
           st.clearSelection();
           st.setShowBuildMenu(false);
+          if (st.activeInfraTool) st.setActiveInfraTool(null);
+          st.setToolMode('select');
         }
       } else if (e.key === ' ') {
         e.preventDefault();
-        st.setSpeed(st.speed === 0 ? 1 : 0);
+        if (st.speed !== 0) previousSpeed.current = st.speed;
+        st.setSpeed(st.speed === 0 ? previousSpeed.current : 0);
       } else if (e.key.toLowerCase() === 'h') {
         st.toggleUiHidden();
       } else if (e.key.toLowerCase() === 'b') {
@@ -252,11 +268,12 @@ export function App({ onReady, onError, onExit }: { onReady: () => void; onError
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [mapReady]);
 
   return (
-    <main className="game-screen relative w-full h-dvh overflow-hidden bg-[#0a1826] select-none">
-      <CityCanvas onReady={onReady} onError={onError} />
+    <main inert={!mapReady} className="game-screen relative w-full h-dvh overflow-hidden bg-[#0a1826] select-none">
+      <CityCanvas onProgress={onProgress} onReady={()=>{setMapReady(true);onReady();}} onError={onError} />
+      {mapReady && <>
       <TopBar onExit={onExit} />
       <LeftToolbar />
       <MissionsWidget />
@@ -300,6 +317,7 @@ export function App({ onReady, onError, onExit }: { onReady: () => void; onError
           <span>Mostrar Interface (H)</span>
         </button>
       )}
+      </>}
     </main>
   );
 }

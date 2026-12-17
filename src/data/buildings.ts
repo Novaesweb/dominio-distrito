@@ -4888,6 +4888,23 @@ for (const b of BUILDINGS) {
   }
 }
 
+// Fachadas locais distintas no catálogo, na prévia e na cidade, inclusive nos saves existentes.
+const homeFacades: Record<string, string[]> = {
+  pop_alvorada: ['res_br/c3_r0', 'res_br/c3_r1', 'res_br/c3_r2'],
+  pop_varanda: ['res_br/c4_r1', 'res_br/c4_r2', 'res_br/c4_r2'],
+  med_gourmet: ['res_br/c1_r2', 'res_br/c1_r2'],
+  med_colonial: ['res_br/c2_r2', 'res_br/c2_r2'],
+  high_mansao_vidro_orla: ['res_hd/high2'],
+  apt_pilotis_brasilia: ['apts/a_r1_c1'],
+};
+for (const b of BUILDINGS) {
+  const faces = homeFacades[b.id];
+  if (!faces) continue;
+  const paths = faces.map(face => '/sprites/' + face + '.png');
+  b.spritePath = paths[0];
+  if (b.levelSprites) b.levelSprites = paths.concat(b.levelSprites.slice(paths.length));
+}
+
 // Mapa principal + aliases retrocompatíveis para preservar saves anteriores sem perda!
 export const BUILDING_MAP: Record<string, BuildingDefinition> = Object.fromEntries(
   BUILDINGS.map((b) => [b.id, b])

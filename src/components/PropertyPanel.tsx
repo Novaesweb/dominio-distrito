@@ -258,10 +258,10 @@ export const PropertyPanel: React.FC = () => {
           {/* Imagem atual + Prévia visual da próxima evolução lado a lado */}
           {levelSpritePath && (
             <div className="grid grid-cols-1 gap-2">
-              {nextLevelSpritePath ? (
+              {nextLevelSpritePath && nextLevelSpritePath !== levelSpritePath ? (
                 <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 rounded-xl bg-[#0c1c38]/90 border border-sky-400/20 p-2">
                   <div className="flex flex-col items-center">
-                    <div className="h-16 w-full flex items-center justify-center">
+                    <div className="h-24 w-full flex items-center justify-center">
                       <img
                         src={`${levelSpritePath}?v=hd17`}
                         alt={`${def.name} atual`}
@@ -274,7 +274,7 @@ export const PropertyPanel: React.FC = () => {
                   </div>
                   <div className="text-emerald-400 font-black text-sm px-0.5">→</div>
                   <div className="flex flex-col items-center">
-                    <div className="h-16 w-full flex items-center justify-center">
+                    <div className="h-24 w-full flex items-center justify-center">
                       <img
                         src={`${nextLevelSpritePath}?v=hd17`}
                         alt={`Prévia nível ${building.level + 1}`}
@@ -287,7 +287,7 @@ export const PropertyPanel: React.FC = () => {
                   </div>
                 </div>
               ) : (
-                <div className="w-full h-24 rounded-xl bg-[#0c1c38]/90 border border-sky-400/20 flex items-center justify-center p-2">
+                <div className="w-full h-32 rounded-xl bg-gradient-to-b from-[#254b65] to-[#102d36] border border-sky-400/20 flex items-center justify-center p-2">
                   <img
                     src={`${levelSpritePath}?v=hd17`}
                     alt={def.name}
@@ -298,6 +298,20 @@ export const PropertyPanel: React.FC = () => {
             </div>
           )}
 
+          {laborReport && laborReport.residentialCapacity > 0 && (
+            <div className="space-y-1.5 text-xs">
+              <div className="flex justify-between text-sky-100">
+                <span>Ocupação</span>
+                <strong>{Math.round(laborReport.residents * 100 / laborReport.residentialCapacity)}%</strong>
+              </div>
+              <progress className="block w-full h-2 accent-emerald-400" aria-label="Ocupação da residência"
+                max={laborReport.residentialCapacity} value={laborReport.residents}/>
+              {infraReport?.mostUrgentNeed ?
+                <p className="text-amber-200">{infraReport.needs.find(n=>n.key===infraReport.mostUrgentNeed)?.guidance}</p>
+                : laborReport.operationalState === 'awaiting_residents' &&
+                <p className="text-sky-200">A mudança leva alguns ciclos. Deixe o tempo passar para receber os moradores.</p>}
+            </div>
+          )}
           {/* Descrição completa da construção */}
           <p className="text-[11px] text-slate-300 leading-relaxed">{def.description}</p>
 

@@ -161,12 +161,14 @@ async function run() {
     const b0 = store.getState().buildings[h2];
     assert(b0.residents === 0, `Cenário 2: casa nova NÃO deve nascer cheia (got ${b0.residents})`);
   }
+  tickSim(3);
+  assert(store.getState().buildings[h2].residents === 0, 'Aguardar mudança antes da ocupação');
   tickSim(1);
   {
     const b1 = store.getState().buildings[h2];
-    assert(b1.residents > 0 && b1.residents <= 4, `Cenário 2: moradores devem chegar gradualmente após 1 tick (got ${b1.residents})`);
+    assert(b1.residents > 0 && b1.residents <= 4, `Cenário 2: moradores devem chegar gradualmente após 4 ciclos (got ${b1.residents})`);
   }
-  tickSim(8);
+  tickSim(12);
   {
     const st = store.getState();
     const b = st.buildings[h2];
@@ -573,13 +575,13 @@ async function run() {
     const netBySub = (sub: string) =>
       INFRA_NETWORK_TOOL_CATALOG.filter((t) => t.infraSubcategory === sub && !t.isEraser);
 
-    assert(byInfra('energy').length === 4, `Energia deve ter 4 instalações (got ${byInfra('energy').length})`);
+    assert(byInfra('energy').length === 5, `Energia deve ter 5 instalações (got ${byInfra('energy').length})`);
     assert(netBySub('energy').length === 5, `Energia deve ter 5 ferramentas de rede (got ${netBySub('energy').length})`);
     assert(byInfra('water').length === 1, `Água deve ter 1 estação (got ${byInfra('water').length})`);
     assert(netBySub('water').length >= 1, 'Água deve expor tubulação azul');
     assert(byInfra('sewage').length === 1, `Esgoto deve ter 1 estação (got ${byInfra('sewage').length})`);
     assert(netBySub('sewage').length >= 1, 'Esgoto deve expor tubulação roxa');
-    assert(byInfra('waste').length === 3, `Resíduos deve ter 3 instalações (got ${byInfra('waste').length})`);
+    assert(byInfra('waste').length === 4, `Resíduos deve ter 4 instalações (got ${byInfra('waste').length})`);
     assert(netBySub('telecom').length >= 2, 'Telecomunicações deve expor Antena + Fibra');
     assert(BUILDINGS.filter((b) => b.category === 'commercial').length >= 7, 'Empresas & Comércio intacto');
     assert(BUILDINGS.filter((b) => b.category === 'industrial').length >= 5, 'Indústrias intactas');

@@ -13,19 +13,45 @@ import { playSound } from '../engine/soundEngine';
 import { useGameStore } from '../store/useGameStore';
 
 export const DailyRewardModal: React.FC = () => {
-  const [open, setOpen] = useState<boolean>(() => canClaimDailyReward());
+  const [open, setOpen] = useState(false);
   const [claimedToday, setClaimedToday] = useState<boolean>(() => !canClaimDailyReward());
   const grantCityXp = useGameStore((s) => s.grantCityXp);
   const pushNotification = useGameStore((s) => s.pushNotification);
   const uiHidden = useGameStore((s) => s.uiHidden);
 
-  if (!open || uiHidden) return null;
+  const busy = useGameStore(s => s.showBuildMenu || s.showMainMenuModal || s.showSettingsModal ||
+    s.showCityHallModal || s.showMultiplayerModal || s.showNewspaperModal || s.showRulesModal ||
+    s.showNotificationsCenter || s.showEconomyLedgerModal || s.showConstructionCenter ||
+    Boolean(s.selectedTile || s.activeCityEvent) || s.toolMode !== 'select');
+
+  React.useEffect(() => {
+    if (!open) return;
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopImmediatePropagation();
+        setOpen(false);
+      }
+    };
+    window.addEventListener('keydown', dismiss, true);
+    return () => window.removeEventListener('keydown', dismiss, true);
+  }, [open]);
+
+  if (uiHidden || claimedToday || busy) return null;
+  if (!open) return (
+    <button type="button" aria-label="Abrir recompensa diária" title="Recompensa diária"
+      onClick={() => setOpen(true)}
+      className="fixed left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 rounded-full border border-amber-200/60 bg-[#172437]/95 px-3 py-2 text-xs font-bold text-amber-200 shadow-lg cursor-pointer hover:bg-[#28405d]"
+      style={{top:'calc(env(safe-area-inset-top, 0px) + 72px)'}}>
+      <Gift size={18}/><span className="hidden sm:inline">Bônus diário</span>
+    </button>
+  );
 
   const state = loadDailyRewardState();
   const nextReward = getNextDailyReward();
 
   const handleClaim = () => {
-    if (claimedToday) {
+    if (claimedToday || !canClaimDailyReward()) {
+      setClaimedToday(true);
       setOpen(false);
       return;
     }
@@ -58,7 +84,7 @@ export const DailyRewardModal: React.FC = () => {
         if (e.target === e.currentTarget) setOpen(false);
       }}
     >
-      <div className="w-full max-w-md rounded-2xl border border-amber-300/35 bg-[#0d192e] text-slate-100 shadow-2xl overflow-hidden">
+      <div className="w-full max-w-md rounded-2xl border border-amber-300/35 bg-[#0d192e] text-slate-100 shadow-2xl max-h-[92dvh] overflow-y-auto">
         <div className="px-4 py-3.5 bg-gradient-to-r from-amber-500/20 via-amber-400/10 to-sky-500/15 border-b border-amber-300/25 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Gift className="w-5 h-5 text-amber-300" />
@@ -73,7 +99,7 @@ export const DailyRewardModal: React.FC = () => {
             type="button"
             onClick={() => setOpen(false)}
             className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer"
-            aria-label="Fechar recompensa diária"
+            autoFocus aria-label="Fechar recompensa diária"
           >
             <X className="w-4 h-4" />
           </button>

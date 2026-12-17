@@ -62,7 +62,7 @@ function detectTouchDevice(): boolean {
   );
 }
 
-export const CityCanvas: React.FC<{ onReady: () => void; onError: () => void }> = ({ onReady, onError }) => {
+export const CityCanvas: React.FC<{ onProgress: (progress: number) => void; onReady: () => void; onError: () => void }> = ({ onProgress, onReady, onError }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<PixiCityEngine | null>(null);
   const infraDraftRef = useRef<NetworkCell[]>([]);
@@ -219,12 +219,14 @@ export const CityCanvas: React.FC<{ onReady: () => void; onError: () => void }> 
     };
   }, []);
 
+  const onProgressRef = useRef(onProgress);
   const onReadyRef = useRef(onReady);
   const onErrorRef = useRef(onError);
   useEffect(() => {
+    onProgressRef.current = onProgress;
     onReadyRef.current = onReady;
     onErrorRef.current = onError;
-  }, [onReady, onError]);
+  }, [onProgress, onReady, onError]);
 
   const exitPhotoMode = useCallback(() => {
     setPhotoMode(false);
@@ -491,7 +493,7 @@ export const CityCanvas: React.FC<{ onReady: () => void; onError: () => void }> 
       population: initSnap.economy.population,
       remotePeers: initSnap.remotePeers,
       terrainBrushSize: initSnap.terrainBrushSize,
-    }).then(
+    }, value => { if (engineRef.current === engine) onProgressRef.current(value); }).then(
       () => { if (engineRef.current === engine) onReadyRef.current(); },
       () => { if (engineRef.current === engine) onErrorRef.current(); }
     );
