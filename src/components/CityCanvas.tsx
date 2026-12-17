@@ -18,6 +18,7 @@ import {
   Sunset,
   Trash2,
   Trees,
+  Undo2,
   X,
 } from 'lucide-react';
 import { BUILDING_MAP } from '../data/buildings';
@@ -296,6 +297,8 @@ export const CityCanvas: React.FC<{ onProgress: (progress: number) => void; onRe
     setPendingTouchTile(null);
   };
   const cycleBuildRotation = useGameStore((s) => s.cycleBuildRotation);
+  const undoCount = useGameStore((s) => s.undoStack.length);
+  const undoLastAction = useGameStore((s) => s.undoLastAction);
 
   // Posicionamento seguro por toque (Celular): prévia ancorada com ✅ Confirmar / 🔄 Girar / ❌ Cancelar
   const lastPointerTypeRef = useRef<string>(detectTouchDevice() ? 'touch' : 'mouse');
@@ -763,6 +766,17 @@ export const CityCanvas: React.FC<{ onProgress: (progress: number) => void; onRe
           >
             <RotateCw className="w-4 h-4" />
           </button>
+          {undoCount > 0 && (
+            <button
+              type="button"
+              onClick={undoLastAction}
+              data-testid="touch-undo-build"
+              title="Desfazer última construção"
+              className="game-btn-3d min-w-[44px] min-h-[44px] px-2.5 rounded-xl text-sky-300 flex items-center justify-center cursor-pointer shrink-0"
+            >
+              <Undo2 className="w-4 h-4" />
+            </button>
+          )}
           <button
             type="button"
             onClick={navigateMap}
@@ -965,7 +979,7 @@ export const CityCanvas: React.FC<{ onProgress: (progress: number) => void; onRe
             disabled={cameraZoom <= (mapPresetId === 'tropical_island' ? 0.15 : MIN_ZOOM) + 0.005}
             title="Afastar (Zoom -)"
             data-testid="camera-zoom-out"
-            className="hidden sm:flex game-btn-3d w-7 h-7 rounded-xl disabled:opacity-35 disabled:cursor-not-allowed text-slate-200 items-center justify-center cursor-pointer"
+            className="flex game-btn-3d w-8 h-8 sm:w-7 sm:h-7 rounded-xl disabled:opacity-35 disabled:cursor-not-allowed text-slate-200 items-center justify-center cursor-pointer"
           >
             <Minus className="w-3.5 h-3.5" />
           </button>
@@ -982,7 +996,7 @@ export const CityCanvas: React.FC<{ onProgress: (progress: number) => void; onRe
             disabled={cameraZoom >= MAX_ZOOM - 0.01}
             title="Aproximar (Zoom +)"
             data-testid="camera-zoom-in"
-            className="hidden sm:flex game-btn-3d w-7 h-7 rounded-xl disabled:opacity-35 disabled:cursor-not-allowed text-slate-200 items-center justify-center cursor-pointer"
+            className="flex game-btn-3d w-8 h-8 sm:w-7 sm:h-7 rounded-xl disabled:opacity-35 disabled:cursor-not-allowed text-slate-200 items-center justify-center cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
           </button>

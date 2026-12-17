@@ -3,6 +3,7 @@ import {
   ArrowUpCircle,
   Building2,
   Clock,
+  Copy,
   MapPin,
   Move,
   Pencil,
@@ -68,6 +69,8 @@ export const PropertyPanel: React.FC = () => {
   const [editingName, setEditingName] = useState(false);
   const [draftName, setDraftName] = useState('');
   const upgradeBuilding = useGameStore((s) => s.upgradeBuilding);
+  const selectBuildingToBuild = useGameStore((s) => s.selectBuildingToBuild);
+  const placeRoadPath = useGameStore((s) => s.placeRoadPath);
   const cancelBuildingWork = useGameStore((s) => s.cancelBuildingWork);
 
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -180,17 +183,52 @@ export const PropertyPanel: React.FC = () => {
         </button>
       </div>
 
-      {/* Ações rápidas no topo: Mover, Renomear, Girar e Demolir com 1 toque */}
+      {/* Upgrade rápido de rua em 1 toque sem precisar demolir */}
+      {building && def?.isRoad && (
+        <div className="mt-2.5 space-y-1.5">
+          {(() => {
+            const nextRoadId = def.id === 'road_dirt' ? 'road_basic' : def.id === 'road_basic' ? 'road_avenue' : null;
+            const nextRoadDef = nextRoadId ? BUILDING_MAP[nextRoadId] : null;
+            return (
+              <div className="flex items-center gap-1.5">
+                {nextRoadDef && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      placeRoadPath([{ x: building.x, y: building.y }], nextRoadDef.id);
+                    }}
+                    className="flex-1 py-1.5 px-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-black cursor-pointer transition"
+                  >
+                    Evoluir → {nextRoadDef.name}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    selectBuildingToBuild(def.id);
+                    clearSelection();
+                  }}
+                  className="py-1.5 px-2.5 rounded-xl bg-sky-600/90 hover:bg-sky-500 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer transition"
+                >
+                  <Copy className="w-3.5 h-3.5" /> Clonar Via
+                </button>
+              </div>
+            );
+          })()}
+        </div>
+      )}
+
+      {/* Ações rápidas no topo: Mover, Nome, Girar, Clonar e Apagar com 1 toque */}
       {building && def && !def.isRoad && (
         <div className="mt-2.5 space-y-2">
-          <div className="grid grid-cols-4 gap-1.5">
+          <div className="grid grid-cols-5 gap-1">
             <button
               type="button"
               onClick={() => startMovingBuilding(building.uid)}
-              className="py-1.5 px-1 rounded-xl bg-sky-600/90 hover:bg-sky-500 text-white text-[11px] font-bold flex items-center justify-center gap-1 transition cursor-pointer"
+              className="py-1.5 px-1 rounded-xl bg-sky-600/90 hover:bg-sky-500 text-white text-[10.5px] font-bold flex items-center justify-center gap-0.5 transition cursor-pointer"
               title="Mover construção"
             >
-              <Move className="w-3.5 h-3.5 shrink-0" />
+              <Move className="w-3 h-3 shrink-0" />
               <span>Mover</span>
             </button>
             <button
@@ -199,29 +237,78 @@ export const PropertyPanel: React.FC = () => {
                 setDraftName(building.customName || def.name);
                 setEditingName((v) => !v);
               }}
-              className="py-1.5 px-1 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-[11px] font-bold flex items-center justify-center gap-1 transition cursor-pointer"
+              className="py-1.5 px-1 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-[10.5px] font-bold flex items-center justify-center gap-0.5 transition cursor-pointer"
               title="Trocar nome"
             >
-              <Pencil className="w-3.5 h-3.5 shrink-0" />
+              <Pencil className="w-3 h-3 shrink-0" />
               <span>Nome</span>
             </button>
             <button
               type="button"
               onClick={() => rotateBuilding(building.uid, 1)}
-              className="py-1.5 px-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-[11px] font-bold flex items-center justify-center gap-1 transition cursor-pointer"
+              className="py-1.5 px-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-[10.5px] font-bold flex items-center justify-center transition cursor-pointer"
               title="Girar construção"
             >
               <span>Girar</span>
             </button>
             <button
               type="button"
+              onClick={() => {
+                selectBuildingToBuild(def.id);
+                clearSelection();
+              }}
+              className="py-1.5 px-1 rounded-xl bg-emerald-600/85 hover:bg-emerald-500 text-white text-[10.5px] font-bold flex items-center justify-center gap-0.5 transition cursor-pointer"
+              title="Clonar esta construção para posicionar outra igual"
+            >
+              <Copy className="w-3 h-3 shrink-0" />
+              <span>Clonar</span>
+            </button>
+            <button
+              type="button"
               onClick={() => demolishAt(building.x, building.y)}
-              className="py-1.5 px-1 rounded-xl bg-rose-600/80 hover:bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center gap-1 transition cursor-pointer"
+              className="py-1.5 px-1 rounded-xl bg-rose-600/80 hover:bg-rose-500 text-white text-[10.5px] font-bold flex items-center justify-center transition cursor-pointer"
               title="Demolir construção"
             >
               <span>Apagar</span>
             </button>
           </div>
+
+          {/* Sinergia Real de Vizinhança (raio de 6 tiles) */}
+          {(() => {
+            let nearLeisure = 0;
+            let nearCommerce = 0;
+            let nearPollution = 0;
+            for (const other of Object.values(buildings)) {
+              if (other.uid === building.uid) continue;
+              const d = Math.hypot(other.x - building.x, other.y - building.y);
+              if (d > 6.5) continue;
+              const odef = BUILDING_MAP[other.defId];
+              if (!odef) continue;
+              if (odef.category === 'leisure') nearLeisure++;
+              else if (odef.category === 'commercial') nearCommerce++;
+              else if (odef.category === 'industrial' || odef.id === 'infra_power' || odef.id === 'infra_landfill') nearPollution++;
+            }
+            if (nearLeisure === 0 && nearCommerce === 0 && nearPollution === 0) return null;
+            return (
+              <div className="flex flex-wrap items-center gap-1 text-[10px]">
+                {nearLeisure > 0 && (
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 font-bold">
+                    +{Math.min(18, nearLeisure * 6)}% Valorização ({nearLeisure} lazer)
+                  </span>
+                )}
+                {nearCommerce > 0 && (
+                  <span className="px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/35 text-sky-200 font-bold">
+                    +{Math.min(12, nearCommerce * 4)}% Conveniência ({nearCommerce} comércio)
+                  </span>
+                )}
+                {nearPollution > 0 && def.category === 'residential' && (
+                  <span className="px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/35 text-rose-200 font-bold">
+                    -{Math.min(20, nearPollution * 7)}% Conforto (poluição próxima)
+                  </span>
+                )}
+              </div>
+            );
+          })()}
 
           {editingName && (
             <form

@@ -123,19 +123,31 @@ export const BottomHubPopovers: React.FC<BottomHubPopoversProps> = ({
             </button>
           </div>
 
-          {/* Resumo real ao vivo — clique para abrir o Raio-X Urbano */}
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-bold text-slate-300">Infraestrutura em tempo real</span>
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                window.dispatchEvent(new CustomEvent('dd:open-xray'));
-              }}
-              className="game-btn-gold px-2.5 py-1 rounded-lg text-[10px] font-black flex items-center gap-1 cursor-pointer"
-            >
-              <Zap className="w-3 h-3" /> Raio-X Urbano
-            </button>
+          {/* Resumo real ao vivo — clique para abrir o Raio-X Urbano ou Decretos */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[10px] font-bold text-slate-300">Infraestrutura & Governança</span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  window.dispatchEvent(new CustomEvent('dd:open-governance', { detail: { tab: 'decrees' } }));
+                }}
+                className="game-btn-3d px-2.5 py-1 rounded-lg text-[10px] font-black text-amber-200 flex items-center gap-1 cursor-pointer"
+              >
+                <Landmark className="w-3 h-3" /> Decretos
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  window.dispatchEvent(new CustomEvent('dd:open-xray'));
+                }}
+                className="game-btn-gold px-2.5 py-1 rounded-lg text-[10px] font-black flex items-center gap-1 cursor-pointer"
+              >
+                <Zap className="w-3 h-3" /> Raio-X Urbano
+              </button>
+            </div>
           </div>
           <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 text-[10px]">
             <div className="rounded-xl bg-[#071326]/90 border border-sky-400/20 px-2 py-1.5">
@@ -462,6 +474,16 @@ export const BottomHubPopovers: React.FC<BottomHubPopoversProps> = ({
               </div>
             </div>
             <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  window.dispatchEvent(new CustomEvent('dd:open-governance', { detail: { tab: 'contracts' } }));
+                }}
+                className="game-btn-gold px-2.5 py-1.5 rounded-xl text-[11px] font-black flex items-center gap-1 cursor-pointer"
+              >
+                <Coins className="w-3.5 h-3.5" /> Contratos
+              </button>
               <button
                 type="button"
                 onClick={() => { openCityHall('overview'); onClose(); }}

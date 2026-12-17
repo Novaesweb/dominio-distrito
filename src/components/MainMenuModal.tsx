@@ -27,8 +27,11 @@ import {
 } from '../engine/soundEngine';
 import {
   getGraphicsSettings,
+  getPresetPatch,
   setGraphicsSettings,
+  type GraphicsQuality,
   type GraphicsSettings,
+  type TextureQuality,
 } from '../engine/graphicsSettings';
 import { AppUpdatesPanel } from './AppUpdatesPanel';
 import { useGameStore } from '../store/useGameStore';
@@ -71,15 +74,13 @@ export const MainMenuModal: React.FC<{ onExit: () => void }> = ({ onExit }) => {
   const [audio, setAudio] = useState(() => getAudioSettings());
   const [gfx, setGfx] = useState<GraphicsSettings>(() => getGraphicsSettings());
 
-  const applyMobileProfile = (profile: 'battery' | 'balanced' | 'ultra') => {
-    const next =
-      profile === 'battery'
-        ? setGraphicsSettings({ quality: 'low', maxFps: 30, vegetationDetails: false })
-        : profile === 'balanced'
-          ? setGraphicsSettings({ quality: 'medium', maxFps: 60, vegetationDetails: false })
-          : setGraphicsSettings({ quality: 'high', maxFps: 60, vegetationDetails: true });
+  const updateGfx = (patch: Partial<GraphicsSettings>) => {
+    const next = setGraphicsSettings(patch);
     setGfx(next);
     playSound('click');
+  };
+  const applyQuality = (q: GraphicsQuality) => {
+    updateGfx(getPresetPatch(q));
   };
 
   const handleShareCity = async () => {
@@ -566,34 +567,93 @@ export const MainMenuModal: React.FC<{ onExit: () => void }> = ({ onExit }) => {
 
             </>
           )}
-          {/* Perfil de Bateria / FPS Mobile & Compartilhar Cidade */}
+          {/* Gráficos Mobile HD, Perfis & Controles Individuais */}
           <div className="rounded-xl border border-sky-400/25 bg-slate-900/80 p-3 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-slate-100">Desempenho & Bateria no Celular</span>
-              <span className="text-[10px] font-mono text-sky-300">{gfx.maxFps} FPS • {gfx.quality.toUpperCase()}</span>
+              <span className="text-xs font-bold text-slate-100">Gráficos Mobile HD & Desempenho</span>
+              <span className="text-[10px] font-mono text-sky-300">
+                {gfx.maxFps} FPS • {gfx.quality.toUpperCase()} • {Math.round(gfx.resolutionScale * 100)}%
+              </span>
             </div>
-            <div className="grid grid-cols-3 gap-1.5">
-              <button
-                type="button"
-                onClick={() => applyMobileProfile('battery')}
-                className={`py-1.5 px-2 rounded-lg text-[11px] font-bold border cursor-pointer transition ${gfx.maxFps === 30 ? 'bg-emerald-500/25 border-emerald-400 text-emerald-100' : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:bg-slate-700'}`}
-              >
-                🔋 Economia (30)
-              </button>
-              <button
-                type="button"
-                onClick={() => applyMobileProfile('balanced')}
-                className={`py-1.5 px-2 rounded-lg text-[11px] font-bold border cursor-pointer transition ${gfx.maxFps === 60 && gfx.quality === 'medium' ? 'bg-sky-500/25 border-sky-400 text-sky-100' : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:bg-slate-700'}`}
-              >
-                ⚖️ Balanceado
-              </button>
-              <button
-                type="button"
-                onClick={() => applyMobileProfile('ultra')}
-                className={`py-1.5 px-2 rounded-lg text-[11px] font-bold border cursor-pointer transition ${gfx.maxFps === 60 && (gfx.quality === 'high' || gfx.quality === 'ultra') ? 'bg-amber-500/25 border-amber-400 text-amber-100' : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:bg-slate-700'}`}
-              >
-                ✨ Máximo
-              </button>
+            <div className="grid grid-cols-4 gap-1.5">
+              {(
+                [
+                  ['low', 'Baixo'],
+                  ['medium', 'Médio'],
+                  ['high', 'Alto'],
+                  ['ultra', 'Ultra'],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => applyQuality(id)}
+                  className={`py-1.5 px-1.5 rounded-lg text-[11px] font-bold border cursor-pointer transition ${
+                    gfx.quality === id
+                      ? 'bg-amber-400/25 border-amber-400 text-amber-100'
+                      : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:bg-slate-700'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-200 pt-1">
+              <label className="flex flex-col gap-1">
+                <span className="text-[10px] text-slate-400">Resolução ({Math.round(gfx.resolutionScale * 100)}%)</span>
+                <input
+                  type="range"
+                  min={75}
+                  max={125}
+                  step={5}
+                  value={Math.round(gfx.resolutionScale * 100)}
+                  onChange={(e) => updateGfx({ resolutionScale: Number(e.target.value) / 100 })}
+                  className="accent-amber-400 cursor-pointer"
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-[10px] text-slate-400">Texturas & FPS</span>
+                <div className="flex gap-1">
+                  <select
+                    value={gfx.textureQuality}
+                    onChange={(e) => updateGfx({ textureQuality: e.target.value as TextureQuality })}
+                    className="flex-1 rounded-md bg-slate-800 border border-slate-600 px-1.5 py-1 text-[10px] text-slate-100"
+                  >
+                    <option value="standard">Tex Padrão</option>
+                    <option value="high">Tex Alta</option>
+                    <option value="ultra">Tex Ultra</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => updateGfx({ maxFps: gfx.maxFps === 60 ? 30 : 60 })}
+                    className="px-2 py-1 rounded-md bg-slate-800 border border-slate-600 text-[10px] font-bold text-sky-200 cursor-pointer"
+                  >
+                    {gfx.maxFps}fps
+                  </button>
+                </div>
+              </label>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5 text-[10.5px] text-slate-200">
+              {(
+                [
+                  ['adaptiveQuality', 'Adaptativo'],
+                  ['antialias', 'Suavização'],
+                  ['lightingEffects', 'Iluminação'],
+                  ['visualEffects', 'Efeitos'],
+                  ['buildingShadows', 'Sombras'],
+                  ['vegetationDetails', 'Vegetação'],
+                ] as const
+              ).map(([key, label]) => (
+                <label key={key} className="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg bg-slate-800/70 border border-slate-700/70 cursor-pointer">
+                  <span>{label}</span>
+                  <input
+                    type="checkbox"
+                    checked={gfx[key]}
+                    onChange={(e) => updateGfx({ [key]: e.target.checked })}
+                    className="accent-amber-400"
+                  />
+                </label>
+              ))}
             </div>
             <button
               type="button"

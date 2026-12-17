@@ -1,8 +1,16 @@
 {
-  "latestVersion": "1.3.0",
+  "latestVersion": "1.4.0",
   "downloadUrl": "https://github.com/Novaesweb/dominio-distrito/releases/latest/download/dominio-dos-distritos.apk",
   "releaseUrl": "https://github.com/Novaesweb/dominio-distrito/releases/latest",
   "releases": [
+    {
+      "version": "1.4.0",
+      "title": "v1.4.0 — Atualização Gráfica Mobile HD, Decretos Reais, Contratos Regionais e Controles Mobile",
+      "notes": "Grande salto de nitidez nas casas e ruas no celular (correção do filtro de cor em resolução nativa, DPR HD até 3x, mipmaps/anisotropia reais na GPU, alinhamento roundPixels e qualidade adaptativa); 4 perfis gráficos + controles individuais; upgrade de rua em 1 toque, botão Clonar e Sinergia de Vizinhança; Gabinete Tático com Decretos Reais e Contratos Regionais; Foto da Cidade sem HUD; Banner de Nova Era; Desfazer em 1 toque e Zoom +/- com uma mão no celular.",
+      "downloadUrl": "https://github.com/Novaesweb/dominio-distrito/releases/download/v1.4.0/dominio-dos-distritos.apk",
+      "releaseUrl": "https://github.com/Novaesweb/dominio-distrito/releases/tag/v1.4.0",
+      "publishedAt": "2026-12-17T16:12:00Z"
+    },
     {
       "version": "1.3.0",
       "title": "v1.3.0 — Nova Arte Costeira na Tela Inicial, Busca Aprimorada no Catálogo e Vila Inicial Refinada",
@@ -18,14 +26,6 @@
       "downloadUrl": "https://github.com/Novaesweb/dominio-distrito/releases/download/v1.2.0/dominio-dos-distritos.apk",
       "releaseUrl": "https://github.com/Novaesweb/dominio-distrito/releases/tag/v1.2.0",
       "publishedAt": "2026-12-16T18:50:00Z"
-    },
-    {
-      "version": "1.1.0",
-      "title": "v1.1.0 — Mega Atualização: HUD de 5 Pilares, Loja no Jogo e Novas Construções HD",
-      "notes": "Novo menu inferior de 5 pilares (Construir, Gestão, Ferramentas, Progressão e Loja roxa dentro do jogo); barra direita enxuta e notificações discretas; ruas com energia/água/esgoto automáticos; 6 novas casas brasileiras HD; 7 marcos exclusivos animados; Recompensa Diária 7 dias e 30/60 FPS.",
-      "downloadUrl": "https://github.com/Novaesweb/dominio-distrito/releases/download/v1.1.0/dominio-dos-distritos.apk",
-      "releaseUrl": "https://github.com/Novaesweb/dominio-distrito/releases/tag/v1.1.0",
-      "publishedAt": "2026-12-14T16:36:00Z"
     }
   ]
 }

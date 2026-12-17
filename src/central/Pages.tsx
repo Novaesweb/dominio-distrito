@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import { Building2, CalendarDays, Coins, Diamond, Download, LockKeyhole, Maximize, Package, Play, Plus, Save, Search, Settings2, ShieldCheck, Trophy, Upload, Users, Volume2, VolumeX } from 'lucide-react';
 import { getXpRequiredForNextLevel } from '../data/economyCatalog';
-import { getGraphicsSettings, setGraphicsSettings } from '../engine/graphicsSettings';
-import type { GraphicsQuality, GraphicsSettings } from '../engine/graphicsSettings';
+import { getGraphicsSettings, getPresetPatch, setGraphicsSettings } from '../engine/graphicsSettings';
+import type { GraphicsQuality, GraphicsSettings, TextureQuality } from '../engine/graphicsSettings';
 import { computeAchievements, exportCityBackup, importCityBackup, listCities, MULTIPLAYER_SESSION_TERRITORY, removeCity, renameCity } from '../engine/saveSystem';
 import type { CitySummary } from '../engine/saveSystem';
 import { getAudioSettings, playSound, setAudioSettings } from '../engine/soundEngine';
@@ -196,21 +196,23 @@ export function SettingsPage({motion,change}:{motion:boolean;change:(v:boolean)=
     if(audio.enabled)playSound('click');
   };
   const qualities: [GraphicsQuality,string,string][] = [
-    ['low','Desempenho','Menos detalhes naturais, reflexos, partículas e pedestres. Resolução 1×.'],
-    ['medium','Equilibrado','Detalhes intermediários, árvores e efeitos de água mais leves.'],
-    ['high','Qualidade','Mais vegetação, pedestres e efeitos de água. Recomendado.'],
-    ['ultra','Ultra','Máxima resolução disponível e maior densidade de detalhes naturais.'],
+    ['low','Baixo','Para celulares simples. 30 FPS, sem sombras ou efeitos pesados.'],
+    ['medium','Médio','Equilíbrio entre nitidez HD e desempenho estável no celular.'],
+    ['high','Alto','Construções nítidas em HD, sombras, iluminação e água. Recomendado.'],
+    ['ultra','Ultra','Máxima densidade de pixels, anisotropia 8× e detalhes completos.'],
   ];
   return <>
     <div className="dd-panel">
       <h2><Settings2 size={20} style={{display:'inline-block',verticalAlign:'middle'}}/> Gráficos e desempenho</h2>
-      <p>Escolha o perfil que melhor se adapta ao seu computador. As configurações serão aplicadas ao abrir a cidade.</p>
+      <p>Escolha um perfil ou personalize individualmente a nitidez, sombras, texturas e FPS.</p>
       <div className="dd-grid" style={{margin:'16px 0',gridTemplateColumns:'repeat(auto-fit,minmax(min(165px,100%),1fr))'}}>
-        {qualities.map(([id,title,description])=><button type="button" key={id} aria-pressed={gfx.quality===id} className={'dd-panel'+(gfx.quality===id?' gold':'')} style={{textAlign:'left',padding:15}} onClick={()=>updateGfx({quality:id})}><strong>{title}</strong><p style={{fontSize:12,marginTop:6,color:gfx.quality===id?'#352400':undefined}}>{description}</p>{gfx.quality===id&&<small style={{color:'#352400'}}>Selecionado ✓</small>}</button>)}
+        {qualities.map(([id,title,description])=><button type="button" key={id} aria-pressed={gfx.quality===id} className={'dd-panel'+(gfx.quality===id?' gold':'')} style={{textAlign:'left',padding:15}} onClick={()=>updateGfx(getPresetPatch(id))}><strong>{title}</strong><p style={{fontSize:12,marginTop:6,color:gfx.quality===id?'#352400':undefined}}>{description}</p>{gfx.quality===id&&<small style={{color:'#352400'}}>Selecionado ✓</small>}</button>)}
       </div>
+      <div className="dd-setting"><span>Resolução de renderização</span><div className="dd-range"><input type="range" min={75} max={125} step={5} value={Math.round(gfx.resolutionScale*100)} onChange={e=>updateGfx({resolutionScale:Number(e.target.value)/100})} aria-label="Resolução de renderização"/><span>{Math.round(gfx.resolutionScale*100)}%</span></div></div>
+      <div className="dd-setting"><span>Qualidade das texturas</span><select value={gfx.textureQuality} onChange={e=>updateGfx({textureQuality:e.target.value as TextureQuality})} style={{width:'auto',minWidth:140}}><option value="standard">Padrão (2×)</option><option value="high">Alta (4×)</option><option value="ultra">Ultra (8×)</option></select></div>
+      <div className="dd-setting"><span>Limite de FPS</span><div style={{display:'flex',gap:8}}>{([30,60] as const).map(fps=><button key={fps} type="button" className={'dd-btn'+(gfx.maxFps===fps?' gold':'')} style={{minHeight:34,padding:'5px 12px'}} onClick={()=>updateGfx({maxFps:fps})}>{fps} FPS</button>)}</div></div>
       <div className="dd-setting"><span>Sensibilidade do zoom</span><div className="dd-range"><input type="range" min={50} max={200} step={10} value={Math.round(gfx.zoomSensitivity*100)} onChange={e=>updateGfx({zoomSensitivity:Number(e.target.value)/100})} aria-label="Sensibilidade do zoom"/><span>{Math.round(gfx.zoomSensitivity*100)}%</span></div></div>
-      <label className="dd-setting"><span>Pensamentos dos cidadãos</span><input type="checkbox" checked={gfx.citizenThoughts} onChange={e=>updateGfx({citizenThoughts:e.target.checked})}/></label>
-      {([['waterEffects','Efeitos animados de espuma e reflexos na água'],['vegetationDetails','Detalhes de vegetação natural'],['groundTraffic','Exibição do trânsito terrestre e ferroviário'],['buildingShadows','Sombras projetadas das construções']] as const).map(([key,label])=><label key={key} className="dd-setting"><span>{label}</span><input type="checkbox" checked={gfx[key]} onChange={e=>updateGfx({[key]:e.target.checked})}/></label>)}
+      {([['adaptiveQuality','Qualidade adaptativa (mantém FPS estável no celular)'],['antialias','Suavização de bordas (antialias nas ruas e prédios)'],['lightingEffects','Iluminação cinematográfica e luzes noturnas'],['visualEffects','Efeitos visuais (clima, partículas e marcos)'],['buildingShadows','Sombras projetadas das construções'],['waterEffects','Efeitos animados de espuma e reflexos na água'],['vegetationDetails','Detalhes de vegetação natural'],['groundTraffic','Exibição do trânsito terrestre e ferroviário'],['citizenThoughts','Pensamentos dos cidadãos']] as const).map(([key,label])=><label key={key} className="dd-setting"><span>{label}</span><input type="checkbox" checked={gfx[key]} onChange={e=>updateGfx({[key]:e.target.checked})}/></label>)}
       <label className="dd-setting"><span>Animações da central</span><input type="checkbox" checked={motion} onChange={e=>change(e.target.checked)}/></label>
     </div>
     <div className="dd-panel" style={{marginTop:16}}>

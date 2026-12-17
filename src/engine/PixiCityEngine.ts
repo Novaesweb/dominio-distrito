@@ -13,6 +13,7 @@ import {
   Text,
   TextStyle,
   Texture,
+  TextureStyle,
   Ticker,
 } from 'pixi.js';
 import { BUILDING_MAP } from '../data/buildings';
@@ -73,6 +74,7 @@ import { getServiceCoverageSpec } from './serviceCoverage';
 import {
   getGraphicsSettings,
   getQualityResolution,
+  getTextureAnisotropy,
   type GraphicsSettings,
 } from './graphicsSettings';
 import { ambientAudio } from './ambientAudio';
@@ -461,37 +463,73 @@ export class PixiCityEngine {
     }
   };
   private graphicsSettings: GraphicsSettings = getGraphicsSettings();
-  private atmosphereFilter = new ColorMatrixFilter();
+  private atmosphereFilter = new ColorMatrixFilter({ resolution: 'inherit', antialias: 'inherit' });
+  private adaptiveResFactor = 1.0;
+  private adaptiveFpsAccum = 0;
+  private adaptiveFpsFrames = 0;
+  private adaptiveLastCheckMs = 0;
   private sunShadowPose = { offsetX: 0, scaleX: 1, scaleY: 1, skewX: 0, alpha: 1 };
+  private applyRendererResolution(): void {
+    if (!this.initialized || this.destroyed) return;
+    const targetRes = getQualityResolution(
+      this.graphicsSettings.quality,
+      this.graphicsSettings.resolutionScale,
+      this.graphicsSettings.adaptiveQuality ? this.adaptiveResFactor : 1.0
+    );
+    if (Math.abs(this.app.renderer.resolution - targetRes) >= 0.02) {
+      this.app.renderer.resize(this.app.screen.width, this.app.screen.height, targetRes);
+    }
+  }
   private onGraphicsSettingsChanged = (ev: Event) => {
     const custom = ev as CustomEvent<GraphicsSettings>;
-    const previous = this.graphicsSettings.quality;
+    const previous = this.graphicsSettings;
     this.graphicsSettings = custom.detail ?? getGraphicsSettings();
+    if (!this.graphicsSettings.adaptiveQuality) {
+      this.adaptiveResFactor = 1.0;
+    }
     if (this.initialized && !this.destroyed) {
       this.app.ticker.maxFPS = this.graphicsSettings.maxFps;
     }
+    const nextAniso = getTextureAnisotropy(this.graphicsSettings.textureQuality);
+    TextureStyle.defaultOptions.scaleMode = 'linear';
+    TextureStyle.defaultOptions.maxAnisotropy = nextAniso;
+    if (previous.textureQuality !== this.graphicsSettings.textureQuality) {
+      for (const tex of Object.values(this.textures)) {
+        if (!tex?.source) continue;
+        tex.source.maxAnisotropy = nextAniso;
+        tex.source.style.update();
+      }
+    }
     this.applyGraphicsLayerVisibility();
-    if (this.initialized && !this.destroyed && this.snapshot && previous !== this.graphicsSettings.quality) {
-      this.app.renderer.resize(
-        this.app.screen.width,
-        this.app.screen.height,
-        getQualityResolution(this.graphicsSettings.quality)
-      );
-      this.renderTerrain(this.snapshot.tiles);
+    if (this.initialized && !this.destroyed && this.snapshot) {
+      if (
+        previous.quality !== this.graphicsSettings.quality ||
+        previous.resolutionScale !== this.graphicsSettings.resolutionScale ||
+        previous.adaptiveQuality !== this.graphicsSettings.adaptiveQuality
+      ) {
+        this.applyRendererResolution();
+      }
+      if (previous.quality !== this.graphicsSettings.quality) {
+        this.renderTerrain(this.snapshot.tiles);
+        this.updateNaturalTreeVisibility(this.getVisibleWorldBounds(180));
+      }
       this.applyAtmosphereGrading(
         Boolean(this.snapshot.isNightMode),
         this.snapshot.timeOfDayMinutes,
         this.snapshot.weather ?? 'sunny'
       );
-      this.updateNaturalTreeVisibility(this.getVisibleWorldBounds(180));
     }
   };
   private applyGraphicsLayerVisibility(): void {
-    this.waterFxGfx.visible = this.graphicsSettings.waterEffects;
+    const fxOn = this.graphicsSettings.visualEffects;
+    this.waterFxGfx.visible = this.graphicsSettings.waterEffects && fxOn;
+    this.wetRoadGfx.visible = fxOn;
     this.naturalDetailLayer.visible = this.graphicsSettings.vegetationDetails;
     this.trafficLayer.visible = this.graphicsSettings.groundTraffic;
     this.railwayTrafficLayer.visible = this.graphicsSettings.groundTraffic;
-    this.carLightGfx.visible = this.graphicsSettings.groundTraffic;
+    this.carLightGfx.visible = this.graphicsSettings.groundTraffic && this.graphicsSettings.lightingEffects;
+    this.windowLightGfx.visible = this.graphicsSettings.lightingEffects;
+    this.lightGlowGfx.visible = this.graphicsSettings.lightingEffects;
     for (const entry of this.objectSprites.values()) {
       const shadow = entry.container.children.find(child => child.label === 'building-shadow');
       if (shadow) shadow.visible = this.graphicsSettings.buildingShadows;
@@ -718,12 +756,20 @@ export class PixiCityEngine {
     window.addEventListener('dd:disaster-fx', this.onDisasterFx);
     ambientAudio.start();
 
+    // Configura defaults de textura ANTES do carregamento para ativar filtragem linear e anisotropia real na GPU
+    TextureStyle.defaultOptions.scaleMode = 'linear';
+    TextureStyle.defaultOptions.maxAnisotropy = getTextureAnisotropy(this.graphicsSettings.textureQuality);
+
     await this.app.init({
       resizeTo: this.hostEl,
       backgroundColor: 0x0b1523,
-      antialias: this.graphicsSettings.quality !== 'low',
+      antialias: this.graphicsSettings.antialias,
       autoDensity: true,
-      resolution: getQualityResolution(this.graphicsSettings.quality),
+      resolution: getQualityResolution(
+        this.graphicsSettings.quality,
+        this.graphicsSettings.resolutionScale,
+        this.adaptiveResFactor
+      ),
       preference: 'webgl',
       preserveDrawingBuffer: true,
     });
@@ -867,10 +913,12 @@ export class PixiCityEngine {
           const tex = await Assets.load<Texture>(url);
           tex.source.autoGenerateMipmaps = true;
           tex.source.scaleMode = 'linear';
-          tex.source.maxAnisotropy = 4;
+          tex.source.maxAnisotropy = getTextureAnisotropy(this.graphicsSettings.textureQuality);
           if (p.includes('grass_tile') || p.includes('asphalt_tile') || p.includes('_organic')) {
             tex.source.addressMode = 'repeat';
           }
+          tex.source.style.update();
+          tex.source.updateMipmaps();
           this.textures[p] = tex;
         } catch (err) {
           console.warn('[PixiCityEngine] Failed to load sprite:', p, err);
@@ -893,7 +941,9 @@ export class PixiCityEngine {
       .then((tex) => {
         tex.source.autoGenerateMipmaps = true;
         tex.source.scaleMode = 'linear';
-        tex.source.maxAnisotropy = 4;
+        tex.source.maxAnisotropy = getTextureAnisotropy(this.graphicsSettings.textureQuality);
+        tex.source.style.update();
+        tex.source.updateMipmaps();
         this.textures[spritePath] = tex;
         this.loadingTextures.delete(spritePath);
         this.failedTextures.delete(spritePath);
@@ -961,9 +1011,10 @@ export class PixiCityEngine {
     timeOfDayMinutes?: number,
     weather: WeatherType = 'sunny'
   ): void {
-    const highQuality =
-      this.graphicsSettings.quality === 'high' || this.graphicsSettings.quality === 'ultra';
-    if (!highQuality) {
+    const lightingEnabled =
+      this.graphicsSettings.lightingEffects &&
+      this.graphicsSettings.quality !== 'low';
+    if (!lightingEnabled) {
       if (this.worldContainer.filters && this.worldContainer.filters.length > 0) {
         this.worldContainer.filters = [];
       }
@@ -971,6 +1022,8 @@ export class PixiCityEngine {
     }
 
     const cm = this.atmosphereFilter;
+    cm.resolution = 'inherit';
+    cm.antialias = 'inherit';
     cm.reset();
 
     if (isNight) {
@@ -3379,12 +3432,20 @@ export class PixiCityEngine {
     for (const child of this.expansionLabelsLayer.children) {
       child.scale.set(invScale * 0.92);
     }
-    // LOD automático de alta altitude: em zoom macro (< 0.26), oculta alertas miúdos para manter visual limpo de maquete
-    const macroLodClean = this.zoom < 0.26;
+    // LOD inteligente de indicadores sobre construções:
+    // - Zoom afastado (< 0.42): oculta alertas no mapa (vista limpa; tudo continua na Central/Raio-X)
+    // - Zoom médio (0.42..0.72): alertas discretos e compactos sem poluir os quarteirões
+    // - Zoom aproximado (>= 0.72): alertas nítidos e detalhados
+    const hideAlertsMacro = this.zoom < 0.42;
+    const compactAlertsMid = this.zoom < 0.72;
     const showAlertsPref = this.snapshot?.showBuildingAlerts !== false;
-    this.buildingAlertsGfx.visible = showAlertsPref && !macroLodClean;
-    this.buildingAlertLabelsLayer.visible = showAlertsPref && !macroLodClean;
-    const alertScale = Math.max(0.72, Math.min(1.55, 0.92 / this.zoom));
+    this.buildingAlertsGfx.visible = showAlertsPref && !hideAlertsMacro;
+    this.buildingAlertLabelsLayer.visible = showAlertsPref && !hideAlertsMacro;
+    this.buildingAlertsGfx.alpha = compactAlertsMid ? 0.72 : 1;
+    this.buildingAlertLabelsLayer.alpha = compactAlertsMid ? 0.76 : 1;
+    const alertScale = compactAlertsMid
+      ? Math.max(0.68, Math.min(1.05, 0.74 / this.zoom))
+      : Math.max(0.76, Math.min(1.38, 0.9 / this.zoom));
     for (const child of this.buildingAlertLabelsLayer.children) {
       child.scale.set(alertScale);
     }
@@ -5091,6 +5152,28 @@ export class PixiCityEngine {
     if (this.destroyed || !this.initialized || !this.snapshot) return;
 
     const dtSec = Math.min(0.05, ticker.deltaMS / 1000);
+    // Qualidade adaptativa estável (ajusta resolução suavemente em celulares se FPS cair persistentemente)
+    if (this.graphicsSettings.adaptiveQuality) {
+      this.adaptiveFpsAccum += ticker.FPS;
+      this.adaptiveFpsFrames += 1;
+      const nowMs = performance.now();
+      if (this.adaptiveLastCheckMs === 0) {
+        this.adaptiveLastCheckMs = nowMs;
+      } else if (nowMs - this.adaptiveLastCheckMs >= 3500 && this.adaptiveFpsFrames >= 20) {
+        const avgFps = this.adaptiveFpsAccum / this.adaptiveFpsFrames;
+        const target = this.graphicsSettings.maxFps;
+        this.adaptiveFpsAccum = 0;
+        this.adaptiveFpsFrames = 0;
+        this.adaptiveLastCheckMs = nowMs;
+        if (avgFps < target * 0.74 && this.adaptiveResFactor > 0.78) {
+          this.adaptiveResFactor = Math.max(0.78, Number((this.adaptiveResFactor - 0.1).toFixed(2)));
+          this.applyRendererResolution();
+        } else if (avgFps > target * 0.93 && this.adaptiveResFactor < 1.0) {
+          this.adaptiveResFactor = Math.min(1.0, Number((this.adaptiveResFactor + 0.06).toFixed(2)));
+          this.applyRendererResolution();
+        }
+      }
+    }
     this.updateCamera(dtSec);
     this.positionPlacementHint();
 
@@ -8747,6 +8830,7 @@ export class PixiCityEngine {
     const sc = (spanW * lotFill) / effectiveBaseW;
 
     sp.anchor.set(metric.anchorX, metric.anchorY);
+    sp.roundPixels = true;
     const flipX = rot === 0 || rot === 3;
     sp.scale.set(flipX ? -sc : sc, sc);
   }
@@ -10484,7 +10568,12 @@ export class PixiCityEngine {
     const w = Math.max(1, Math.round(rect.width));
     const h = Math.max(1, Math.round(rect.height));
     if (w !== this.app.screen.width || h !== this.app.screen.height) {
-      this.app.renderer.resize(w, h);
+      const targetRes = getQualityResolution(
+        this.graphicsSettings.quality,
+        this.graphicsSettings.resolutionScale,
+        this.graphicsSettings.adaptiveQuality ? this.adaptiveResFactor : 1.0
+      );
+      this.app.renderer.resize(w, h, targetRes);
     }
     this.clampCameraPosition();
     this.emitCameraState();

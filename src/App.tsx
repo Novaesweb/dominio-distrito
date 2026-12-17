@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { Eye } from 'lucide-react';
+import { Camera, Eye } from 'lucide-react';
 import { ActiveWorksPanel } from './components/ActiveWorksPanel';
 import { BuildMenu } from './components/BuildMenu';
 import { CityCanvas } from './components/CityCanvas';
@@ -10,6 +10,7 @@ import { ExpansionPanel } from './components/ExpansionPanel';
 import { LeftToolbar } from './components/LeftToolbar';
 import { Minimap } from './components/Minimap';
 import { MissionsWidget } from './components/MissionsWidget';
+import { EraLevelUpBanner } from './components/EraLevelUpBanner';
 import { Notifications } from './components/Notifications';
 import { PropertyPanel } from './components/PropertyPanel';
 import { RoomChatWidget } from './components/RoomChatWidget';
@@ -54,6 +55,9 @@ const InGameStoreModal = lazy(() =>
 );
 const InfraXRayPanel = lazy(() =>
   import('./components/InfraXRayPanel').then((m) => ({ default: m.InfraXRayPanel }))
+);
+const CityGovernanceModal = lazy(() =>
+  import('./components/CityGovernanceModal').then((m) => ({ default: m.CityGovernanceModal }))
 );
 
 import { useGameStore } from './store/useGameStore';
@@ -278,6 +282,7 @@ export function App({ onProgress, onReady, onError, onExit }: { onProgress: (pro
       <LeftToolbar />
       <MissionsWidget />
       <Notifications />
+      <EraLevelUpBanner />
       <CityOverviewPanel />
       <DistrictsPanel />
       <ExpansionPanel />
@@ -302,20 +307,48 @@ export function App({ onProgress, onReady, onError, onExit }: { onProgress: (pro
         <DailyRewardModal />
         <InGameStoreModal />
         <InfraXRayPanel />
+        <CityGovernanceModal />
       </Suspense>
 
       {/* Botão flutuante discreto para restaurar interface no Modo Cinematográfico */}
       {uiHidden && (
-        <button
-          type="button"
-          onClick={() => setUiHidden(false)}
-          data-testid="btn-restore-ui"
+        <div
           style={{ top: 'calc(var(--safe-top, 0px) + 12px)', right: 'max(12px, var(--safe-right, 0px))' }}
-          className="fixed z-50 game-btn-gold flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-black cursor-pointer min-h-[40px]"
+          className="fixed z-50 flex items-center gap-2"
         >
-          <Eye className="w-4 h-4" />
-          <span>Mostrar Interface (H)</span>
-        </button>
+          <button
+            type="button"
+            data-testid="btn-capture-city-photo"
+            onClick={() => {
+              const canvas = document.querySelector('canvas');
+              if (!canvas) return;
+              const citySlug = (useGameStore.getState().cityName || "cidade").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+              try {
+                const url = canvas.toDataURL('image/png');
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `dominio-dos-distritos-${citySlug}.png`;
+                a.click();
+                useGameStore.getState().pushNotification('success', 'Foto salva!', 'Imagem limpa da sua cidade baixada em PNG.');
+              } catch {
+                useGameStore.getState().pushNotification('warning', 'Captura indisponível', 'Não foi possível exportar a imagem neste navegador.');
+              }
+            }}
+            className="game-btn-3d flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-black text-white cursor-pointer min-h-[40px]"
+          >
+            <Camera className="w-4 h-4 text-amber-300" />
+            <span>Foto da Cidade</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setUiHidden(false)}
+            data-testid="btn-restore-ui"
+            className="game-btn-gold flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-black cursor-pointer min-h-[40px]"
+          >
+            <Eye className="w-4 h-4" />
+            <span>Mostrar Interface (H)</span>
+          </button>
+        </div>
       )}
       </>}
     </main>

@@ -1,3 +1,4 @@
+import { computeDecreeSummary, loadActiveDecrees } from '../data/cityDecrees';
 import { create } from 'zustand';
 import { BUILDING_MAP } from '../data/buildings';
 import { hasPremiumProduct } from '../engine/premiumStore';
@@ -5568,6 +5569,20 @@ export const useGameStore = create<GameState>((set, get) => {
       }
       if (deptImpact.happinessDelta !== 0) {
         econ.snapshot.happiness = Math.max(0, Math.min(100, econ.snapshot.happiness + deptImpact.happinessDelta));
+      }
+      const decreeSummary = computeDecreeSummary(loadActiveDecrees(state.cityName));
+      if (decreeSummary.count > 0) {
+        if (decreeSummary.totalHappinessDelta !== 0) {
+          econ.snapshot.happiness = Math.max(0, Math.min(100, econ.snapshot.happiness + decreeSummary.totalHappinessDelta));
+        }
+        if (!state.sandboxMode) {
+          const decreeTaxBonus = Math.round(econ.snapshot.incomePerTick * (decreeSummary.totalTaxBonusPct / 100));
+          const decreeNetDelta = decreeTaxBonus - decreeSummary.totalDailyCost;
+          econ.snapshot.incomePerTick += decreeTaxBonus;
+          econ.snapshot.expensesPerTick += decreeSummary.totalDailyCost;
+          econ.snapshot.netPerTick += decreeNetDelta;
+          econ.snapshot.money = Math.max(0, econ.snapshot.money + decreeNetDelta);
+        }
       }
 
       if (nextDay > state.day) {
